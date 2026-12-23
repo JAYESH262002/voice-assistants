@@ -1,0 +1,1557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Soniq · Voice assistant</title>
+<meta name="theme-color" content="#fafbff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%235758fa'/%3E%3Cpath d='M7 14v4m6-10v16m6-13v10m6-7v4' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{font-family:"Inter","Segoe UI",Arial,sans-serif;color:#181a37;--muted:#686f88;--accent:#594bf4;--line:#e4e5f1;--orb:min(31vh,290px,64vw);--halo:#6051ff1c}
+body{margin:0;background:linear-gradient(135deg,#f6faff,transparent 43%),linear-gradient(230deg,#faf8ff,transparent 50%),linear-gradient(#fff 0%,#fbfbff 63%,#f4f5ff 100%);min-height:100vh}
+button,textarea,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0;border:none;background:none;flex-shrink:0;transition:background .2s,box-shadow .2s,transform .2s,color .2s}
+button:active:not(:disabled){transform:scale(.96)}
+button:disabled{cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #8882ff;outline-offset:4px}
+button:hover:not(:disabled){color:#5143ec;background-color:#efefff}
+svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;flex:none}
+[hidden]{display:none!important}
+.app{height:100dvh;min-height:610px;display:flex;flex-direction:column;overflow:hidden}
+header,.row,.brand,nav,.actions,.chips,.composer,.group,.state,.topline{display:flex;align-items:center}
+header{justify-content:space-between;padding:clamp(18px,3.5vh,38px) clamp(22px,3.65vw,80px);z-index:2}
+.brand{font-size:1.68rem;font-weight:720;letter-spacing:-1.2px;gap:10px}
+.logo{color:#5952fa;width:37px;height:39px;stroke:url(#logoInk);stroke-width:3.9}
+.row{gap:18px}
+nav{gap:10px}
+#mode{font-size:.85rem;font-weight:500;color:#5a55a1;border-radius:20px;padding:7px 10px 7px 13px;gap:5px;background:#eeedff}
+#mode:hover{background:#e4e2ff}
+#mode svg, .select svg{width:16px;height:16px;stroke-width:2}
+.icon{width:42px;height:42px;border-radius:50%;color:#484e6a}
+.icon svg{width:23px;height:23px}
+.pill,.circle,.chip{border:1px solid var(--line);border-radius:60px;background:#ffffffd9;box-shadow:0 2px 5px #25287106}
+.pill{font-size:.91rem;font-weight:550;height:42px;padding:0 17px;gap:7px;margin-right:7px}
+.pill svg{width:18px}
+main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:2vh}
+.hero{text-align:center;width:100%;position:relative}
+.art{width:100%;height:var(--orb);position:relative;display:grid;place-items:center;margin:0 auto}
+.art:before{content:"";position:absolute;inset:-40% 0;background:radial-gradient(ellipse 40% 70% at 43% 47%,#9fe5ff43,transparent 72%),radial-gradient(ellipse 36% 68% at 58% 56%,#bb9bff4d,transparent 70%)}
+#wave{width:100%;height:128%;position:absolute;inset:-14% 0;pointer-events:none}
+.ball{height:var(--orb);width:var(--orb);position:relative;display:grid;place-items:center;z-index:1;filter:drop-shadow(0 14px 17px #5a49ff32)}
+.ball:after{content:"";position:absolute;width:66%;height:7%;bottom:-6%;background:#7955ff3d;border-radius:50%;filter:blur(11px)}
+#orb{position:absolute;filter:saturate(1.14);width:114%;height:114%;left:-7%;top:-7%}
+.bars{width:44%;height:44%;position:absolute;display:flex;align-items:center;justify-content:space-between;filter:drop-shadow(0 1px 8px #fff6)}
+.bars i{display:block;border-radius:100px;background:#fff;width:7%;height:var(--h);animation:beat 2.8s ease-in-out infinite alternate;animation-delay:var(--d)}
+@keyframes beat{0%,40%{transform:scaleY(1)}80%{transform:scaleY(.79)}100%{transform:scaleY(1.05)}}
+[data-phase="speaking"] i,[data-phase="listening"] i{animation:talk .52s infinite alternate ease-in-out;animation-delay:var(--d)}
+@keyframes talk{from{transform:scaleY(.4)}to{transform:scaleY(1.19)}}
+h1{font-size:clamp(2.35rem,5.6vh,3.55rem);font-weight:600;letter-spacing:-.055em;line-height:1.16;margin:clamp(24px,4.8vh,60px) 0 10px}
+h1 span{background:linear-gradient(110deg,#3b71fc,#6546fc 60%,#9444f6);background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:clamp(1rem,2.1vh,1.2rem);line-height:1.45;margin:0;letter-spacing:-.015em}
+.actions{justify-content:center;gap:clamp(20px,2vw,32px);margin-top:clamp(24px,4.3vh,48px)}
+.circle{width:50px;height:50px;color:#45496b;box-shadow:0 4px 14px #33366808}
+.circle svg{width:23px;height:23px}
+#mic{color:white;background:linear-gradient(135deg,#497aff 3%,#594cfc 51%,#8342f8);width:clamp(70px,9vh,86px);aspect-ratio:1;border-radius:100%;box-shadow:0 0 0 8px #635bf112,0 10px 30px #654ffe42,inset 0 1px 2px #fff6}
+#mic:hover{transform:scale(1.055);color:white}
+#mic svg{width:41%;height:41%;stroke-width:2}
+[data-phase="listening"] #mic{animation:pulse 1.5s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 6px #625aff50}100%{box-shadow:0 0 0 26px transparent}}
+footer{width:min(94%,760px);margin:0 auto;text-align:center;padding:0 14px max(2.8vh,env(safe-area-inset-bottom));z-index:1}
+.chips{gap:11px;justify-content:center;margin-bottom:20px}
+.chip{font-size:.9rem;font-weight:500;letter-spacing:-.01em;color:#393e5c;min-height:42px;padding:0 16px;gap:8px}
+.chip svg{color:#7253ef;width:18px;height:18px;stroke-width:1.9}
+.chip:nth-child(2) svg{color:#2978ec}
+.chip:nth-child(3) svg{color:#ea8c25}
+.composer{padding:10px 11px 10px 23px;background:white;border-radius:32px;border:1px solid #dadcf0;box-shadow:0 8px 30px #5654a511,0 2px 6px #3d389805;gap:13px}
+.composer:focus-within{border-color:#9f9afc;box-shadow:0 5px 23px #605af522}
+textarea{flex:1;resize:none;border:0;outline:0;line-height:24px;min-width:0;max-height:100px;width:100%;background:transparent;padding:0;font-size:1.035rem}
+textarea::placeholder{color:#8a90a7}
+#send{border-radius:100%;width:44px;height:44px;background:var(--accent);color:#fff}
+#send:disabled{background:#eeedff;color:#857af7}
+#send:hover:not(:disabled),.primary:hover:not(:disabled){background:#4334d9;color:white}
+#send svg{width:21px;transform:translate(-1px,1px)}
+.note{color:#83879c;font-size:.8125rem;margin:16px 0 0}
+dialog{padding:26px;border:none;border-radius:25px;box-shadow:0 25px 100px #29214b33;color:inherit;width:min(92%,440px);max-height:90dvh}
+dialog::backdrop{background:#25264b42;backdrop-filter:blur(6px)}
+h2{letter-spacing:-.035em;font-size:1.38rem;margin:0}
+.topline{justify-content:space-between;margin-bottom:15px}
+.topline button{width:34px;height:34px;background:#f4f4fa}
+.group{justify-content:space-between;border-top:1px solid var(--line);padding:16px 0;gap:15px;font-weight:500}
+small,dialog p{display:block;color:var(--muted);font-size:.89rem;line-height:1.5;font-weight:400;margin:5px 0 0}
+.select{position:relative;flex-shrink:0}
+.select svg{pointer-events:none;position:absolute;right:11px;top:12px}
+select{appearance:none;padding:9px 34px 9px 12px;border:1px solid var(--line);border-radius:12px;background:white;font-size:.9rem;max-width:100%}
+input[type=checkbox]{appearance:none;width:43px;height:25px;border-radius:20px;background:#ced0dd;flex:none;cursor:pointer;position:relative}
+input:checked{background:var(--accent)}
+input:before{content:"";background:white;width:19px;height:19px;border-radius:50%;top:3px;position:absolute;left:3px;transition:.15s}
+input:checked:before{left:21px}
+.primary{background:var(--accent);color:white;font-weight:500;padding:12px 16px;border-radius:14px;width:100%;margin-top:15px}
+.choice{display:block;width:100%;border:1px solid var(--line);padding:14px;border-radius:17px;text-align:left;margin:10px 0;font-weight:600}
+.choice[aria-pressed=true]{border-color:#7972fc;background:#f5f5ff;color:#5349d8}
+.choice:disabled{color:#737990}
+#loadInfo{color:var(--accent)}
+.toast{position:fixed;top:10%;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;padding:12px 19px;border-radius:16px;font-size:.92rem;line-height:1.5;color:white;background:#252742;z-index:3;box-shadow:0 8px 25px #16153320}
+#historyList .group{padding:8px 0}
+#historyList .open{display:block;width:0;flex:1;text-align:left;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;padding:10px;border-radius:12px}
+#historyList .open small{font-size:.81rem}
+#historyList .icon:hover{color:#ba244b}
+#thread{display:none;flex:1;width:min(100% - 32px,710px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1rem 10px 0;scrollbar-color:#d7d9ed transparent}
+.chat #thread{display:block}
+.chat .hero,.chat .chips{display:none}
+.chat .actions{margin:17px 0 6px}.chat[data-phase=speaking] #mic{animation:pulse 1.5s infinite}
+.chat #mic{width:62px}
+.chat .circle{width:44px;height:44px}
+.state{display:none;justify-content:center;gap:8px;font-size:.9rem;color:var(--accent);margin-top:11px;text-align:center;padding:0 16px;max-width:96%;overflow-wrap:anywhere}
+.chat .state:not(:empty){display:flex}
+.message{line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 24px;font-size:1.04rem}
+.user{background:#ebeaff;padding:12px 19px;border-radius:22px 22px 5px 22px;margin-left:auto;max-width:85%;width:fit-content}
+.byline{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:-.02em;margin-bottom:7px}
+.byline .logo{width:26px;height:26px}
+.message .icon{width:32px;height:32px;color:#747995}
+.message .icon svg{width:17px}
+.tools{display:flex;gap:3px;margin:5px 0 0 -6px}
+.error{color:#9c3154;font-size:.96rem}
+.retry{font-weight:600;margin-left:10px;padding:4px;border-radius:8px}
+@media(max-width:620px){
+:root{--orb:min(27vh,58vw,235px)}
+header{padding:17px 16px}
+.row,nav{gap:4px}.brand{font-size:1.38rem;gap:5px;margin-right:6px}.logo{width:30px}
+#mode{font-size:.78rem;padding:6px 8px;gap:2px}
+.icon,.pill{width:36px;height:36px}.icon svg{width:21px}
+.pill{margin:0;padding:0}.pill span{display:none}
+h1{font-size:2.45rem}
+footer{width:100%;padding:0 12px max(18px,env(safe-area-inset-bottom))}
+.chips{gap:6px;margin-bottom:16px}.chip{font-size:.82rem;padding:0 10px;gap:5px;min-height:38px}
+.chip svg{width:16px}
+.composer{padding:8px 8px 8px 18px}#send{width:40px;height:40px}
+.chip:first-child{max-width:42%}.chips{flex-wrap:wrap}
+.note{font-size:.77rem;margin-top:14px}
+.chat header{border-bottom:1px solid var(--line)}
+.chat main{padding-bottom:8px}
+}
+@media(max-width:385px){.chip{font-size:.78rem;padding:0 8px}.chip svg{display:none}header{padding-inline:9px}.row,nav{gap:1px}}
+@media(max-height:720px){:root{--orb:min(28vh,55vw)}header{padding-block:12px}h1{margin:23px 0 6px}.actions{margin-top:23px}.chips{margin-bottom:12px}.note{margin-top:10px}}
+@media(max-height:609px){.app{min-height:0;overflow:auto}main{flex:none;min-height:360px;flex:1}header{padding-block:5px}.chat main{min-height:140px}.chat .note,.chat .actions .circle,.chat .state:empty{display:none}.chat .actions{margin:6px}.chat #mic{width:38px}.chat footer{padding-bottom:5px}.note{display:none}.chips{display:none}.composer{padding-block:5px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#studio{width:min(93%,475px);padding:24px}
+#studio .topline{margin-bottom:18px}
+#sources{display:flex;background:#f1f1fa;padding:4px;border-radius:14px;gap:5px}
+#sources button{flex:1;padding:9px 0;border-radius:11px;font-size:.91rem;color:#575d77}
+#sources button[aria-pressed=true]{background:white;color:#5546d9;box-shadow:0 1px 6px #33336618;font-weight:600}
+#voiceList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+#voiceList .sample{display:flex;align-items:center;border-radius:18px;border:1px solid #e0e2ef;padding:6px 10px;gap:8px}
+#voiceList .sample.selected{color:#5443dd;background:#f4f3ff;border-color:#756af8;box-shadow:inset 0 0 0 .5px #756af8}
+.sample .listen{color:var(--tone);background:var(--bg);width:37px;height:37px;border-radius:50%}
+.listen svg{width:17px;height:17px;fill:currentColor}
+.sample .choose{padding:6px 0;min-width:0;flex:1;display:block;text-align:left;font-weight:600;border-radius:8px}
+.sample .choose:hover{background:transparent}
+.choose small{font-size:.79rem;line-height:1.3;margin-top:4px}
+.sample .tick{width:15px;height:15px;stroke-width:2.5}
+#voiceList.device{display:flex;flex-direction:column;max-height:275px;overflow:auto}
+#voiceList.device p{margin:12px 0}
+#voiceStatus{color:#5745dc;font-size:.9rem;text-align:center;margin:0}
+#voiceStatus:not(:empty){margin:6px 0}
+#voiceNote{margin-bottom:14px}
+#tempo{accent-color:#6553f4;min-width:30px;flex:1}
+#pace{width:52px;text-align:right;font-weight:600;color:#5846ee}
+#voiceBtn{padding:0 12px;margin:0;background:#f1eeff;border:1px solid #e2dffd;color:#5747de;box-shadow:none}
+#voiceBtn:hover{background:#eae6ff}
+#voiceBtn svg{width:20px;height:21px}
+#voiceBtn span{max-width:105px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#voiceBtn .caret{width:15px}
+#talkNow,.moreAI{border-radius:22px;padding:8px 15px;background:#eeebff;color:#5441ce;font-size:.9rem;font-weight:550}
+#talkNow{margin-top:8px}
+#talkNow svg{width:18px}
+#talkNow:hover,.moreAI:hover{background:#e3dffd}
+#state{min-height:1.25rem}
+#mode{max-width:146px}
+#mode span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#loadInfo{margin:0 0 10px}
+#voiceBtn .vmark{stroke:currentColor;stroke-width:3.8}
+#voiceSelect{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%;padding:9px 12px;background:#f4f2ff;color:#5646dd;border-radius:10px;font-size:.9rem}
+.chat .actions{margin-top:13px}
+@media(max-width:680px){header{padding-inline:14px}nav{gap:4px}.row{gap:4px}#voiceBtn{width:38px;padding:0}#voiceBtn .caret,#voiceBtn span{display:none}.pill{margin:0}}
+@media(max-width:440px){header{padding-inline:10px}.brand{font-size:1.22rem}.brand .logo{width:26px}#mode{max-width:100px;font-size:.74rem}.row,nav{gap:2px}#voiceBtn,.pill,.icon{width:33px;height:35px}#studio{padding:18px}#voiceList{gap:7px}.sample .tick{display:none}.sample .choose{font-size:.9rem}.choose small{font-size:.75rem}#voiceList .sample{padding:6px;gap:6px}.sample .listen{width:32px;height:32px}}
+@media(max-width:355px){#mode{max-width:77px}.brand{font-size:1.14rem}.brand .logo{width:21px}#voiceBtn,.pill,.icon{width:30px}#voiceList{grid-template-columns:1fr}}
+/* Conversation controls */
+:root{--surface:#fff;--text:#181a37;--faint:#f4f3ff;--faint-ink:#5347cc}
+#thread{width:min(100% - 24px,730px);padding-top:12px}
+#mode{border:1px solid #dedeff;background:#f1f0ff;color:#544cc0}
+#mode:focus-visible,#voiceBtn:focus-visible{outline-offset:3px}
+#voiceBtn{background:var(--surface);color:var(--text);border-color:var(--line)}
+#voiceBtn .vmark{stroke:#7252f4}
+#voiceBtn:hover{color:#6446ef}
+#free{font-size:.855rem;letter-spacing:-.01em;gap:6px;padding:10px 12px;border-radius:22px;color:#626684;white-space:nowrap}
+#free svg{width:19px;height:19px}
+#free[aria-pressed=true]{background:#e8e5ff;color:#5843da}
+.composer{gap:8px;border-color:#d5d6f0;box-shadow:0 12px 36px #46499212,0 1px 5px #26296408}
+.composer:focus-within{border-color:#9790ef;box-shadow:0 0 0 4px #736bf311,0 9px 33px #565dab13}
+#send{background:linear-gradient(140deg,#5382fc,#693bef)}
+#send:disabled{background:#eceaff}
+.note{display:flex;justify-content:center;gap:6px;align-items:center;color:#747b93}
+.note button{font-size:inherit;font-weight:550;color:#5950cb;min-height:22px;border-radius:6px;padding:2px}
+.chip,.pill,.circle{transition:box-shadow .24s,transform .24s,border .24s}
+.chip:hover,.pill:hover,.circle:hover{transform:translateY(-2px);border-color:#d1cbff;box-shadow:0 5px 17px #4a479616}
+.chip:active,.pill:active{transform:translateY(0)}
+#activity{display:none;flex-direction:column;align-items:center;flex:none;gap:7px;min-height:0;max-width:100%;padding:5px 10px}
+.chat:not([data-phase="idle"]) #activity{display:flex}
+.chat #activity .state{margin:0;max-width:100%;font-weight:500;overflow-wrap:anywhere}
+#meter{width:116px;height:26px}
+#activity button{margin:0}
+#thread .byline{gap:9px;margin-bottom:10px}
+.byline .engine{font-size:.78rem;font-weight:500;letter-spacing:0;color:var(--muted)}
+.assistant{padding-bottom:6px}
+.user{background:linear-gradient(110deg,#efefff,#ebe8ff);line-height:1.55}
+.message .text{line-height:1.65}
+.message .text code{white-space:pre-wrap;font-size:.91em;padding:2px 5px;background:#eceafa;border-radius:4px}
+.message pre{overflow:auto;white-space:pre;font: .91rem/1.6 ui-monospace,monospace;background:#20233b;color:#eef3ff;padding:14px 18px;border-radius:0 0 14px 14px;margin:0}
+.codeBox{margin:12px 0}
+.codeBox div{background:#2c2f4d;color:#e8ebff;display:flex;align-items:center;justify-content:space-between;padding:4px 12px 4px 18px;border-radius:14px 14px 0 0;font-size:.83rem}
+.codeBox button{color:white;padding:4px;border-radius:8px}
+#suggest{display:flex;flex-wrap:wrap;gap:8px;margin:5px 0 16px;justify-content:flex-start}
+#suggest button{display:flex;gap:5px;padding:8px 13px;background:var(--surface);color:var(--faint-ink);border:1px solid var(--line);border-radius:19px;font-size:.87rem;min-height:37px}
+#suggest button:hover{background:var(--faint);border-color:#9a8fff}
+[data-phase=thinking] #state:after{content:'';width:11px;height:11px;border:2px solid #d6d3fc;border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#modeProgress{width:100%;height:6px;border-radius:6px;overflow:hidden;border:0;accent-color:#6350ee;margin:6px 0}
+#modeProgress::-webkit-progress-bar{background:#ecebfa}
+#modeProgress::-webkit-progress-value{background:linear-gradient(90deg,#47b9fd,#7940fa)}
+#mode.loading{background:linear-gradient(to right,#d9d5ff var(--load),#f1f0ff var(--load))}
+#loadInfo{font-size:.875rem}
+#historySearch{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;margin-bottom:12px}
+#historyList{max-height:55dvh;overflow-y:auto}
+#export{border:1px solid var(--line);background:var(--surface);color:var(--faint-ink);padding:10px 15px;border-radius:12px;margin-top:12px;width:100%;font-weight:550}
+#settings{width:min(93%,455px)}
+#settings .group{padding:14px 0}
+#settings p{font-size:.85rem}
+#settings .group .select{max-width:60%}
+#settings .group select{max-width:100%}
+#settings .topline{margin-bottom:9px}
+@media(max-width:660px){
+ #free{width:36px;height:36px;padding:5px}
+ #free span{display:none}
+ .note{font-size:.78rem;margin-top:10px}
+ .chat .note{display:none}
+ .chat .actions{margin:10px 0}
+ .chat #mic{width:55px}
+ .chat #thread{padding-inline:5px}
+ #suggest{gap:6px}
+ #suggest button{padding:7px 10px;font-size:.83rem}
+ .message{font-size:1rem;margin-bottom:16px}
+ .app{min-height:0}
+}
+@media(max-height:690px){.chat #meter,.chat .note{display:none}.chat #activity{flex-direction:row;justify-content:center;gap:3px;padding:0}.chat #state:not(:empty){padding:0 6px}.chat #talkNow{font-size:.78rem;padding:6px}.chat .actions{margin-block:8px}.chat #mic{width:48px}.chat #suggest{margin:4px 0 8px}footer{padding-bottom:12px}}
+@media(max-height:520px){.chat header{min-height:47px}.chat .actions{margin-block:3px}.chat #mic{width:37px}.chat #activity,.chat #suggest{font-size:.8rem}#suggest button{font-size:.77rem;min-height:28px;padding-block:4px}.chat .composer{padding-block:3px}.chat #send{width:36px;height:36px}.chat main{padding-bottom:4px}}
+@media(max-width:360px){.note{font-size:.74rem;gap:2px}.composer{gap:3px}.chip{padding:0 7px}.note button{padding:0}}
+/* Optional high-contrast evening theme */
+html.night{color-scheme:dark;--text:#f4f4ff;--surface:#1e2239;--muted:#b6bdd8;--line:#363b58;--accent:#aea5ff;--faint:#2a2d50;--faint-ink:#b9b4ff;color:var(--text)}
+.night body{background:radial-gradient(ellipse 80% 70% at 50% 26%,#1a2040,transparent 70%),#101324}
+.night .art:before{opacity:.53}
+.night #wave{opacity:.79}
+.night h1 span{background-image:linear-gradient(110deg,#72adff,#a892ff 60%,#cb8cff)}
+.night .pill,.night .chip,.night .circle,.night dialog,.night select,.night .composer,.night .topline button,.night #sources button[aria-pressed=true]{background:var(--surface);border-color:var(--line);color:var(--text)}
+.night .icon,.night .note,.night #free,.night .message .icon,.night .note button,.night #loadInfo,.night .choice:disabled,.night #sources button,.night #voiceStatus,.night #pace{color:#b9c2e4}
+.night #free[aria-pressed=true],.night #mode,.night #voiceSelect,.night button:hover:not(:disabled),.night .choice[aria-pressed=true],.night #voiceList .sample.selected,.night .message .text code,.night .user,.night #talkNow,.night .moreAI,.night #send:disabled{background:var(--faint);color:#cdcaff;border-color:#4a4a79}
+.night .user{color:var(--text)}
+.night #sources{background:#131728}
+.night #voiceList .sample{border-color:var(--line)}
+.night #voiceList .sample.selected{border-color:#a296ff}
+.night .primary{background:#6750e8}
+.night textarea::placeholder{color:#a0a9c7}
+.night .chip svg,.night #voiceBtn .vmark{filter:brightness(1.5)}
+.night #tempo{accent-color:#aea5ff}
+.night .error{color:#ffadba}
+.night .composer:focus-within{border-color:#9285ff}
+.night .chat header{border-color:#353855}
+#editBar{display:flex;align-items:center;justify-content:space-between;padding:0 13px 7px;color:var(--muted);font-size:.86rem;width:min(100%,730px);margin:auto}
+#cancelEdit{padding:4px 10px;background:var(--faint);border-radius:15px;color:var(--faint-ink);font-weight:550}
+#thread{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.night #send:enabled,.night #mic:hover{background:linear-gradient(135deg,#5279ff,#7235f8);color:#fff}
+@media(prefers-reduced-motion:reduce){.chip:hover,.pill:hover,.circle:hover{transform:none}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="logoInk" x1="0" x2="1" y1="0" y2=".6"><stop stop-color="#279bff"/><stop offset=".53" stop-color="#5459ff"/><stop offset="1" stop-color="#8c42fe"/></linearGradient>
+<symbol id="logo" viewBox="0 0 36 36"><path d="M3 16v6M10.5 10v18M18 4v28M25.5 8v17M33 14v6"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="historyIcon" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h5M12 7v5l3 2"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M10 2h4l.7 2.3 2.1 1.2 2.3-.5 2 3.5-1.5 1.8v3.2l1.5 2-2 3.5-2.3-.5-2.1 1.2L14 22h-4l-.7-2.3-2.1-1.2-2.3.5-2-3.5 1.5-2v-3.2L2.9 8.5l2-3.5 2.3.5 2.1-1.2z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m-5 0 5-5"/></symbol>
+<symbol id="micIcon" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></symbol>
+<symbol id="lang" viewBox="0 0 24 24"><path d="M2 5h12M8 2v3m3 0C10 11 6 14 3 16m2-8c1 3 3 5 6 7m1 6 5-12 5 12m-8-4h6"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M10 3c1.2 7 2 8 9 9-7 1-7.8 2-9 9-1-7-2-8-8-9 6-1 7-2 8-9zm9-2v6m-3-3h6m-3 13v4m-2-2h4"/></symbol>
+<symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4M9 15c0-2-3.5-3.1-3.5-7A6.5 6.5 0 0 1 18.5 8c0 3.9-3.5 5-3.5 7"/></symbol>
+<symbol id="smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8 14a4.8 4.8 0 0 0 8 0M9 9h.01M15 9h.01"/></symbol>
+<symbol id="plane" viewBox="0 0 24 24"><path d="M21 3 3 10.6l7.5 2.9 2.9 7.5L21 3zm0 0L10.5 13.5"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="playIcon" viewBox="0 0 24 24"><path d="M7 4.8a1 1 0 0 1 1.6-.8l11 7.2a1 1 0 0 1 0 1.6L8.6 20a1 1 0 0 1-1.6-.8z"/></symbol>
+<symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+<symbol id="handsIcon" viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 14a2 2 0 0 1 2-2h2v8H5a2 2 0 0 1-2-2zm18 0a2 2 0 0 0-2-2h-2v8h2a2 2 0 0 0 2-2z"/></symbol>
+<symbol id="pencil" viewBox="0 0 24 24"><path d="m15 5 4 4M4 16 17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1z"/></symbol>
+<symbol id="school" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7"/></symbol>
+</defs></svg>
+<div class="app" id="app" data-phase="idle">
+<header>
+<div class="row"><div class="brand"><svg class="logo"><use href="#logo"/></svg>Soniq</div>
+<button id="mode" title="Choose answer mode"><span>Demo mode</span><svg><use href="#down"/></svg></button></div>
+<nav aria-label="Chat controls">
+<button id="voiceBtn" class="pill" aria-label="Choose voice"><svg class="vmark"><use href="#logo"/></svg><span>Heart</span><svg class="caret"><use href="#down"/></svg></button>
+<button class="pill" id="new" title="New chat" aria-label="New chat"><svg><use href="#plus"/></svg><span>New chat</span></button>
+<button class="icon" id="past" title="Chat history" aria-label="Chat history"><svg><use href="#historyIcon"/></svg></button>
+<button class="icon" id="prefs" title="Settings" aria-label="Settings"><svg><use href="#gear"/></svg></button>
+</nav></header>
+<main>
+<section class="hero">
+<div class="art" aria-hidden="true"><canvas id="wave"></canvas>
+<div class="ball"><canvas id="orb" width="780" height="780"></canvas><div class="bars"></div></div></div>
+<h1>Hi, I’m <span>Soniq</span></h1>
+<p class="sub" style="padding:0 16px;overflow-wrap:anywhere" id="hint" aria-live="polite">Tap the mic to talk or type a message below.</p>
+</section>
+<section id="thread" aria-label="Conversation" aria-live="polite" role="log"></section>
+<div id="activity"><canvas id="meter" width="232" height="52" aria-hidden="true"></canvas><div class="state" role="status" id="state"></div>
+<button id="talkNow" hidden><svg><use href="#micIcon"/></svg>Interrupt and speak</button></div>
+<div class="actions">
+<button class="circle" id="speaker" aria-label="Spoken replies" title="Mute spoken replies" aria-pressed="true"><svg><use href="#sound"/></svg></button>
+<button id="mic" title="Start talking" aria-label="Start talking"><svg><use href="#micIcon"/></svg></button>
+<button class="circle" id="languages" title="Speech language" aria-label="Speech language"><svg><use href="#lang"/></svg></button>
+</div>
+</main>
+<footer>
+<div class="chips">
+<button class="chip" data-q="Introduce yourself"><svg><use href="#spark"/></svg>Introduce yourself</button>
+<button class="chip" data-q="Explain AI"><svg><use href="#bulb"/></svg>Explain AI</button>
+<button class="chip" data-q="Quiz me"><svg><use href="#school"/></svg>Quiz me</button>
+</div>
+<div id="editBar" hidden>Editing your last question<button id="cancelEdit">Cancel</button></div>
+<form id="form" class="composer">
+<textarea id="input" aria-label="Message Soniq" placeholder="Message Soniq..." rows="1" maxlength="3000"></textarea>
+<button type="button" id="free" aria-label="Hands-free chat" aria-pressed="false"><svg><use href="#handsIcon"/></svg><span>Hands-free</span></button>
+<button id="send" title="Send message" aria-label="Send message" disabled><svg><use href="#plane"/></svg></button>
+</form>
+<div class="note"><button id="chooseAI">Choose AI model</button><span aria-hidden="true">·</span><span>Check important answers.</span></div>
+</footer>
+</div>
+<div role="status" class="toast" id="toast" hidden></div>
+<dialog id="modes" aria-labelledby="modeTitle">
+<div class="topline"><h2 id="modeTitle">Answer mode</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+<button class="choice" id="native" hidden>Browser AI<small>Use the English model already available in this browser. No extra download.</small></button>
+<button class="choice" id="demo">Demo mode<small>Built-in answers, a coding quiz and calculations. Pick an AI model for open-ended conversation.</small></button>
+<button class="choice" id="local">Quick AI<small>Qwen 2.5 · 0.5B · About 550 MB. For short, casual questions.</small></button>
+<button class="choice" id="plusAI">Larger AI<small>Qwen 2.5 · 1.5B · About 1.6 GB. More context for explanations and follow-ups. Uses more memory and runs slower.</small></button>
+<progress id="modeProgress" max="100" value="0" aria-label="AI download" hidden></progress><p id="loadInfo" role="status"></p>
+<button class="choice" id="cloud" disabled>Gemini<small id="cloudDesc">Available when running the included Node server with a Gemini API key.</small></button>
+<p>Local models work best in English. Switching modes keeps your chat. Only Gemini sends recent messages to Google for answers.</p>
+</dialog>
+<dialog id="studio" aria-labelledby="voiceTitle">
+  <div class="topline"><h2 id="voiceTitle">Choose a voice</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+  <div id="sources" aria-label="Voice source">
+    <button id="kokoroTab">English</button><button id="deviceTab">Device</button><button id="geminiTab" hidden>Gemini</button>
+  </div>
+  <div id="voiceList"></div>
+  <p id="voiceNote"></p>
+  <div class="group"><label for="tempo">Speed</label><input id="tempo" type="range" min="0.8" max="1.3" step="0.05"><output id="pace" for="tempo"></output></div>
+  <p id="voiceStatus" role="status"></p>
+  <button class="primary close" id="saveVoice">Done</button>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+<div class="topline"><h2 id="settingsTitle">Settings</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+<label class="group">Appearance<span class="select"><select id="appearance"><option value="light">Light</option><option value="dark">Dark</option><option value="auto">Match system</option></select><svg><use href="#down"/></svg></span></label>
+<label class="group">Speech language<span class="select"><select id="language"><option value="en-IN">English (India)</option><option value="en-US">English (US)</option><option value="hi-IN">हिन्दी (India)</option></select><svg><use href="#down"/></svg></span></label>
+<label class="group">Spoken replies<input type="checkbox" id="voice"></label>
+<label class="group"><span>Hands-free chat<small>Listen again after each voice reply. Try “speak slower” or “switch to Emma”. Tap stop to end.</small></span><input type="checkbox" id="hands"></label>
+<div class="group">Voice &amp; speed<button id="voiceSelect">Heart</button></div>
+<label class="group">Answer style<span class="select"><select id="style"><option value="natural">Conversational</option><option value="short">Short answers</option><option value="teach">Tutor</option></select><svg><use href="#down"/></svg></span></label>
+<p>Speech recognition may send audio to your browser’s speech service. English neural voices download a 92 MB model. Hindi uses device speech by default. Chats are saved in this browser.</p>
+<button class="primary close">Done</button>
+</dialog>
+<dialog id="history" aria-labelledby="historyTitle">
+<div class="topline"><h2 id="historyTitle">Chat history</h2><button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+<input id="historySearch" type="search" placeholder="Search conversations" aria-label="Search conversations"><div id="historyList"></div><button id="export" hidden>Save current chat as text</button>
+</dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const app=$('app'), input=$('input'), thread=$('thread');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function paintOrb(){
+  const ctx=$('orb').getContext('2d');
+  ctx.setTransform(3,0,0,3,390,390);
+  const tau=Math.PI*2;
+  function glow(x,y,r,color){
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+"00");
+    ctx.fillStyle=g;ctx.fillRect(-130,-130,260,260);
+  }
+  ctx.save();ctx.beginPath();ctx.arc(0,0,113,0,tau);ctx.clip();
+  ctx.fillStyle='#5346fa';ctx.fillRect(-115,-115,230,230);
+  glow(-79,-61,158,'#59f4ff');glow(-65,28,134,'#1a80ff');
+  glow(77,45,135,'#a51bff');glow(8,37,99,'#4920ee');
+  glow(42,-88,92,'#b995ff');glow(84,67,56,'#ff86fa');
+  glow(-3,108,57,'#985dff');
+  function fabric(a,b,color,n,width,op){
+    ctx.lineWidth=width;ctx.strokeStyle=color;
+    for(let i=0;i<=n;i++){
+      const u=i/n,p=a.map((x,j)=>x*(1-u)+b[j]*u);
+      ctx.globalAlpha=op*(.35+.65*Math.pow(Math.cos(u*Math.PI),4));
+      ctx.beginPath();ctx.moveTo(...p.slice(0,2));
+      for(let k=2;k<p.length;k+=6)ctx.bezierCurveTo(...p.slice(k,k+6));
+      ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+  ctx.globalCompositeOperation='screen';
+  fabric([-115,7,-52,-138,70,39,113,-27],[-115,-30,-36,-208,56,-51,116,2],'#7affff',85,.8,.16);
+  fabric([-120,22,-91,-40,-34,-17,24,-45,64,-65,65,-93,116,-85],[-115,62,-31,-2,2,43,79,-21,104,-34,104,-49,115,-67],'#49baff',72,.55,.17);
+  fabric([-113,-37,-70,41,24,10,53,62,78,98,69,90,82,99],[-117,-22,-60,115,52,38,109,7,118,1,122,-6,125,-32],'#da83ff',76,.6,.19);
+  fabric([-116,1,-49,130,63,74,115,-6],[-115,34,-49,166,67,96,114,-23],'#acafff',55,.62,.23);
+  fabric([-106,91,-80,-78,52,36,96,-95],[-122,42,-69,-165,100,7,94,-88],'#c8fcff',51,.45,.16);
+  fabric([-98,80,-39,50,62,85,87,-64],[-50,124,37,115,130,48,93,-74],'#ffc4f3',62,.57,.2);
+  for(let k=0;k<4;k++){
+    ctx.save();ctx.rotate(k*1.56-.33);
+    fabric([-102,48,-139,-39,-57,-146,50,-101],[-103,26,-105,-76,-55,-125,30,-108],'#c9ffff',24,.65,.34);ctx.restore();
+  }
+  let rim=ctx.createRadialGradient(0,0,84,0,0,114);
+  ['#ffffff00','#eefaff1a','#ffffff60','#ffffffec'].forEach((v,i)=>rim.addColorStop([0,.62,.92,1][i],v));
+  ctx.fillStyle=rim;ctx.fillRect(-115,-115,230,230);
+  glow(-65,-71,40,'#f8ffffa8');glow(69,68,35,'#fffdf991');
+  ctx.restore();
+}
+function paintWave(time=0){
+  const canvas=$('wave'),ctx=canvas.getContext('2d');
+  let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+  const d=Math.min(2,devicePixelRatio||1);
+  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
+  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+  const g=ctx.createLinearGradient(0,0,w,0);
+  ['#92a3fc','#57c4ff','#7369ff','#b079fc','#eca2f8'].forEach((v,i)=>g.addColorStop(i/4,v));
+  ctx.strokeStyle=g;ctx.lineWidth=.85;
+  const a=Math.sin(time)*.045,b=Math.cos(time*.83)*.05;
+  for(let i=0;i<43;i++){
+    let t=i/42;
+    ctx.globalAlpha=.11+.18*Math.pow(Math.sin(t*3.14),2);
+    ctx.beginPath();ctx.moveTo(0,(.42+.35*t)*h);
+    ctx.bezierCurveTo(w*.18,(.6-t*.61+a)*h,w*.24,(.98-.45*t+b)*h,w*.42,(.54+.05*t)*h);
+    ctx.bezierCurveTo(w*.61,.14*h,w*.69,(.92-.76*t-a)*h,w*.84,(.55-.14*t)*h);
+    ctx.bezierCurveTo(w*.91,(.38+.31*t-b)*h,w*.95,(.3+.47*t)*h,w,(.35+.33*t)*h);ctx.stroke()
+  }
+  ctx.globalAlpha=1;
+  for(let i=0;i<48;i++){
+    let x=w*(.5+Math.sin(57*i+2)*(.12+.27*(i%8)/8)),y=h*(.48+.38*Math.cos(15*i+1)) + Math.sin(i+time)*4;
+    let r=i%10===0?5.2:1.1+i%4*.36;
+    ctx.fillStyle=x<w/2?'#62b8ff':'#9e7bff';ctx.globalAlpha=.32+.24*Math.cos(i+time);
+    ctx.beginPath();
+    if(i%10===0){ctx.moveTo(x-r,y);for(const [u,v] of [[0,-1],[1,0],[0,1],[-1,0]])ctx.quadraticCurveTo(x,y,x+u*r,y+v*r)}
+    else ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fill()
+  }
+}
+[15,36,59,40,83,56,32,47,18].forEach((v,i)=>{
+  const el=document.createElement('i');el.style.cssText='--h:'+v+'%;--d:-'+(i*.38)+'s';document.querySelector('.bars').append(el)
+});
+paintOrb();paintWave();
+new ResizeObserver(()=>paintWave()).observe($('wave'));
+let last=0;
+function animate(t){
+  if(!reduced.matches&&!app.classList.contains('chat')&&t-last>60){
+    last=t;paintWave(t*.0007);
+    $('orb').style.transform='rotate('+Math.sin(t*.00055)*8+'deg) scale('+(1+.012*Math.sin(t*.002))+')'
+  }
+  requestAnimationFrame(animate)
+}
+requestAnimationFrame(animate);
+</script>
+<script>
+// Give verifiable answers to common spoken questions before calling a model.
+// Keep the current item explicit when the user refers to a previous list.
+function focusedRequest(history,question){
+  const ref=question.match(/\b(?:the\s+)?(first|second|third|fourth|fifth|last|1st|2nd|3rd|4th|5th)\s+(?:one|option|item|point|suggestion|name|idea|example|step|choice|answer)\b|\b(?:option|item|point|choice|number|step)\s*#?(\d{1,2})\b/i);
+  if(!ref||/\b(both|all|compare|versus|between|and the|or the)\b/i.test(question))return question;
+  const position=ref[2]?Number(ref[2]):({first:1,second:2,third:3,fourth:4,fifth:5,last:-1})[ref[1].toLowerCase()]||parseInt(ref[1],10);
+  for(let i=history.length-1;i>=0&&i>=history.length-8;i--){
+    const turn=history[i];if(turn.role!=='assistant')continue;
+    const raw=turn.content.replace(/\x60{3}[\s\S]*?\x60{3}/g,'').replace(/\*\*/g,'').replace(/\r/g,'');
+    const numbered=[...raw.matchAll(/(?:^|\s)(\d{1,2})[.)]\s+([^\n]*?)(?=\s+\d{1,2}[.)]\s+|\n|$)/gm)];
+    const options=numbered.length>=2?numbered.map(m=>m[2]):raw.split('\n').filter(line=>/^\s*[-•*]\s+/.test(line)).map(line=>line.replace(/^\s*[-•*]\s+/,''));
+    if(options.length<2)continue;
+    const item=options[position===-1?options.length-1:position-1]?.trim();
+    if(!item)return question;
+    const selected='“'+item.replace(/^["“]|["”]$/g,'').slice(0,650)+'”';
+    // For a simple noun, keep the article in a factual question. Quoting it
+    // makes a small model more likely to treat the word as a title or a name.
+    const single=selected.slice(1,-1);
+    if(/^[A-Za-z][a-z-]{1,35}$/.test(single)&&/^the /i.test(ref[0])&&
+        /^(?:what|where|why|when|how) (?:does|is|can|did|will|would|do|are) $/i.test(question.slice(0,ref.index))){
+      return question.replace(ref[0],'the '+single.toLowerCase())
+    }
+    const revised=question.replace(ref[0],()=>selected);
+    return revised+(/\b(make|rewrite|revise|change|replace|rephrase|shorten|improve|rename|edit)\b/i.test(question)?'\nReturn only the revised item.':'')
+  }
+  return question
+}
+function englishNumbers(s){
+  const units='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+  const decades='twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+  return s.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[ -](one|two|three|four|five|six|seven|eight|nine))?\b/g,(_,t,u)=>String(10*(decades.indexOf(t)+2)+(u?units.indexOf(u):0)))
+    .replace(/\b[a-z]+\b/g,x=>units.includes(x)?String(units.indexOf(x)):x)
+}
+// Parse a bounded arithmetic grammar. User text never runs as code.
+function calculate(q,prior,hindi){
+  if(q.length>210)return null;
+  let expr=englishNumbers(q.replace(/^(?:what(?:'s| is)|calculate|how much is|solve|can you calculate|find)\s+/,''))
+    .replace(/(\d),(?=\d{3}\b)/g,'$1').replace(/\b(?:multiplied by|times|into)\b|गुणा|×|x/g,'*')
+    .replace(/divided by|over|बटा|÷/g,'/').replace(/plus|जोड़/g,'+').replace(/minus|घटा|−/g,'-')
+    .replace(/(?:percent|per cent|%)\s*(?:of)\s*/g,'%*').replace(/\bpercent\b/g,'%')
+    .replace(/^(?:and )?(?:then )?/,'').trim();
+  expr=expr.replace(/^(?:multiply|divide) (-?\d+(?:\.\d+)?) by (-?\d+(?:\.\d+)?)$/,(_,a,b)=>a+(expr.startsWith('multiply')?'*':'/')+b)
+    .replace(/^add (-?\d+(?:\.\d+)?) (?:to|and) (-?\d+(?:\.\d+)?)$/,'$1+$2').replace(/^subtract (-?\d+(?:\.\d+)?) from (-?\d+(?:\.\d+)?)$/,'$2-$1');
+  const previous=prior?.match(/^(?:The answer is |उत्तर है )(-?\d+(?:\.\d+)?)(?:\.|।)?$/i)?.[1];
+  const op=expr.match(/^(add|multiply|divide|subtract) (?:(?:that|it) (?:by )?)?(-?\d+(?:\.\d+)?)(?: (?:to|from) (?:that|it))?$/);
+  if(previous){
+    if(/^-\s+\d/.test(expr))expr=previous+expr;
+    else if(op)expr=previous+({add:'+',multiply:'*',divide:'/',subtract:'-'})[op[1]]+op[2];
+    else if(/^(?:double|triple|halve|square) (?:that|it)$/.test(expr))expr=previous+(expr.startsWith('double')?'*2':expr.startsWith('triple')?'*3':expr.startsWith('halve')?'/2':'*'+previous);
+    else if(/\b(?:it|that|the result|the answer)\b/.test(expr))expr=expr.replace(/\b(?:it|that|the result|the answer)\b/g,previous);
+    else if(/^(?:\+|\*|\/)\s*\d/.test(expr))expr=previous+expr
+  }
+  if(!/^[\d\s.+*/()%-]+$/.test(expr)||!/[+*/%-]/.test(expr)||/^\d{4}-\d\d-\d\d$/.test(expr)||/\d{16}/.test(expr))return null;
+  const tokens=expr.match(/\d+(?:\.\d+)?|\.\d+|[^\s]/g);
+  let pos=0,ops=0;
+  const eat=x=>tokens[pos]===x?(pos++,true):false;
+  function primary(){
+    if(eat('-'))return -primary();
+    let n;
+    if(eat('(')){n=sum();if(!eat(')'))throw Error('syntax')}
+    else{if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(tokens[pos]))throw Error('syntax');n=Number(tokens[pos++])}
+    if(eat('%')){n/=100;ops++}
+    return n
+  }
+  function product(){
+    let n=primary();
+    while(['*','/'].includes(tokens[pos])){const op=tokens[pos++],v=primary();ops++;if(op==='/'&&v===0)throw Error('zero');n=op==='*'?n*v:n/v}
+    return n
+  }
+  function sum(){
+    let n=product();
+    while(['+','-'].includes(tokens[pos])){const op=tokens[pos++],v=product();ops++;n=op==='+'?n+v:n-v}
+    return n
+  }
+  try{
+    const result=sum();
+    if(!ops||pos!==tokens.length||!Number.isFinite(result))return null;
+    return (hindi?'उत्तर है ':'The answer is ')+Number(result.toPrecision(14))+'.'
+  }catch(e){return e.message==='zero'?(hindi?'शून्य से भाग परिभाषित नहीं है।':'Division by zero is undefined.'):null}
+}
+function study(question,turns){
+  const cards=[
+    ['Which data structure removes the most recently added item first?','Stack',/\b(stack|lifo)\b/,'A stack works like a pile of plates. The last plate you add is the first one you take off.'],
+    ['What must be true about an array before you use ordinary binary search on it?','It must be sorted',/\b(sorted|ordered|sort)\b/,'The ordering tells you which half you can safely discard.'],
+    ['Which HTTP status code means a resource wasn’t found?','404',/\b404\b|four (?:zero|oh) four/,'A missing web page is a common example. A 403 means access is forbidden.'],
+    ['Which Git command shows the files you’ve changed in your working tree?','git status',/\b(?:git |get )?status\b/,'It groups changes into staged, unstaged and untracked files.'],
+    ['What is the time complexity of looking up a value by index in a standard array?','O(1)',/\bconstant\b|\bo\s*\(?(?:1|one)\b\)?|order (?:of )?one/,'The index and element size tell the computer exactly where to look.']
+  ];
+  const last=turns.at(-1)?.content||'';
+  const index=cards.findIndex(c=>last.endsWith(c[0]));
+  if(/^(?:please )?(?:quiz me|start (?:a |the )?(?:coding )?quiz|test my knowledge|practice interview|coding quiz)(?: on coding)?$/.test(question))
+    return 'Let’s try five quick coding questions. Say “skip” for the answer or “end quiz” to finish.\n\n1 of 5 · '+cards[0][0];
+  if(index<0)return null;
+  if(/^(?:repeat the question|say the question again|repeat question)$/.test(question))return last;
+  const score=Number(last.match(/Score (\d)\/5/)?.[1]||0);
+  if(/^(?:stop|finish|exit|quit|end)(?: the)?(?: quiz)?$/.test(question))return index?'Quiz ended. You got '+score+' out of '+index+' right.':'Quiz ended. We can try another round whenever you like.';
+  if(/^(?:tell me |what time|explain |new topic|change topic|how (?:do|does|can) |can you |write |why |who |where )/.test(question))return null;
+  const card=cards[index],correct=card[2].test(question)&&!/\b(not|isn't|isnt|cannot|never)\b/.test(question);
+  const count=score+Number(correct);
+  const result=(correct?'That’s right! ':'The answer is '+card[1]+'. ')+card[3];
+  return result+(index===cards.length-1?'\n\nYou scored '+count+' out of 5. Say “quiz me” to try again.':'\n\nScore '+count+'/5 · '+(index+2)+' of 5 · '+cards[index+1][0])
+}
+
+function quickAnswer(text,turns,lang,style,demo){
+  const q=text.trim().toLowerCase().replace(/[’]/g,"'").replace(/[.?!।]+$/,'').replace(/^(?:hey |ok |okay )?(?:sonic|soniq)[, ]+/,'');
+  const hindi=lang==='hi-IN'||/[\u0900-\u097f]/.test(q);
+  const choose=(en,hi)=>hindi?hi:en;
+  const prev=turns.filter(m=>m.role==='user').map(m=>m.content);
+  const prior=turns.at(-1)?.content;
+  if(prior&&/^(repeat( that| it| your answer)?|say (that|it) again|फिर से बोलो|दोहराओ)$/.test(q))return prior;
+  const identifier=/(?:^|[, ]+)(?:my name is|call me|mera naam|मेरा नाम)\s+([\p{L}\p{M}'-]+(?:\s+[\p{L}\p{M}'-]+)?)(?:\s+(?:hai|है))?[.!,।]*$/iu;
+  function extract(x){return x.trim().match(identifier)?.[1]?.replace(/\s+(?:hai|है)$/iu,'')}
+  if(/^(?:do you (?:know|remember) |can you (?:tell me|remember) )?(?:(?:what(?:'s| is) )?my name|who am i|mera naam kya hai|मेरा नाम क्या है)$/.test(q)){
+    const name=prev.slice().reverse().map(extract).find(Boolean);
+    return name?choose('You told me your name is '+name+'.','आपका नाम '+name+' है।'):choose('I don’t think we’ve met yet. What should I call you?','मैं आपको किस नाम से बुलाऊँ?')
+  }
+  const name=extract(text);
+  if(name)return choose('Hey, '+name+'! What would you like to talk about?',name+', आपसे मिलकर अच्छा लगा। क्या बात करें?');
+  if(/^(?:(?:what(?:'s| is)|tell me|give me) (?:the )?)?(?:current |local |today.s )?(?:date|time)(?: now| today)?$|^what time is it$|^what day is (it|today)$|^कितने बज[े ]/.test(q))
+    return /time|बज/.test(q)?new Date().toLocaleTimeString(hindi?'hi-IN':lang,{hour:'numeric',minute:'2-digit'}):new Date().toLocaleDateString(hindi?'hi-IN':lang,{dateStyle:'full'});
+  const result=calculate(q,prior,hindi);
+  if(result)return result;
+  if(!hindi){const quiz=study(q,turns);if(quiz)return quiz}
+  if(!demo||hindi)return null;
+  if(/^(?:can you |please |could you )?(?:write|show|give|build|create|debug|implement|generate|list|compare|suggest|recommend|design|code)\b/.test(q)&&!(/binary search/.test(q)||/^(?:show c\+\+ code|give (?:me )?(?:another|an|a real life) example|give me a joke)/.test(q)||/code/.test(q)&&prev.slice(-9).some(x=>/binary search/i.test(x))))return 'I need an AI model for that one. Tap “Ask AI” and I’ll take your question with me.';
+  if(prior?.endsWith('if the room is noisy?')&&/noise|mistake|error|hear|recogn|confus|accuracy|worse|wrong|disturb|no idea|don.t know|not sure/.test(q)&&!topicChange(q)){
+    if(/noise|mistake|error|hear|recogn|confus|accuracy|worse|wrong|disturb/.test(q))return 'Exactly. It’s harder to separate your voice from the background, so a word can get misheard. A closer microphone often helps.';
+    return 'Background noise can hide parts of a word, so the recogniser may guess incorrectly. Moving closer to the mic can help.'
+  }
+  if(prior?.endsWith('if traffic suddenly doubled?')&&/server|scale|traffic|capacity|crash|load|slow|no idea|don.t know|not sure/.test(q)&&!topicChange(q)){
+    return 'You could add more servers to handle the extra traffic. When demand drops, you can scale back down. That’s called elasticity.'
+  }
+  function topicChange(line){return /^(?:explain|tell me|what is|who is|how do|can you|give|another|one more|more|show|make|why|thanks|bye)|example|joke/.test(line)}
+
+  const binary=/\bbinary search\b/.test(q);
+  const followBinary=prev.slice(-9).reverse().find(x=>/binary search|machine learning|\bai\b|cloud computing|quiz me/i.test(x));
+  const onBinary=binary||(/binary search/i.test(followBinary||'')&&/^(?:(?:can you|please) )?(?:show|give|write|what|explain|dry run|trace|time complexity|complexity|code|in c\+\+|c\+\+|why|how)/.test(q)&&!/(?:python|javascript|linear search|quicksort|\bai\b|machine learning|cloud computing)/.test(q));
+  if(onBinary&&/\bcomplexity\b|how fast|why (?:is it )?log/.test(q))return 'Binary search takes **O(log n)** time in the worst case. With 1,024 items, ten halvings leave just one candidate. An iterative implementation uses **O(1)** extra space.';
+  if(onBinary&&/\bdry run\b|\btrace\b|walk me through/.test(q))return 'Let’s find 9 in [2, 4, 7, 9, 12].\n\n1. Check the middle value, 7. It’s too small, so drop 2, 4 and 7.\n2. Check 9 in the remaining pair. That’s a match at index 3, counting from zero.';
+  if(onBinary&&/c\+\+|c plus plus|\bcode\b|\bimplement\b/.test(q)&&!/python|javascript|\bjava\b|\brust\b/.test(q))return 'Here’s iterative binary search in C++. Start with an array sorted in ascending order. The function returns the index of a match or minus one if there isn’t one.\n\n\x60\x60\x60cpp\n#include <vector>\n\nint binarySearch(const std::vector<int>& a, int target) {\n    int lo = 0, hi = static_cast<int>(a.size()) - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] == target) return mid;\n        if (a[mid] < target) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}\n\x60\x60\x60';
+  const topics=[
+    [/\bbinary search\b/i,'Binary search finds a value in a sorted list by ruling out half the list at a time.',
+     'Imagine a guessing game with numbers from 1 to 100. Start at 50. If I say higher, you can forget everything from 1 to 50 and try 75.',
+     'Start in the middle of a sorted array. If the target is smaller, move left. If it’s larger, move right. Repeat until you find it or the range is empty. Each comparison halves the range, so it takes logarithmic time.',
+     'You can search a dictionary by opening it near the middle. If your word starts with B and you land on M, you can skip the entire second half.'],
+    [/\b(machine learning|ml)\b/i,'Machine learning lets a computer learn a pattern from examples and apply it to new cases.',
+     'Show a program photos labelled cat or dog. It learns patterns in those images and uses them to classify a photo it hasn’t seen before.',
+     'You start with examples, train a model on part of the data, then test it on fresh examples. Testing on new data tells you whether it learned a useful pattern or just memorised the training set.',
+     'A music app can learn which songs you tend to finish and use those patterns to suggest new tracks.'],
+    [/\b(ai|artificial intelligence)\b/i,'AI stands for artificial intelligence. It helps computers do things like recognise speech, understand questions and make predictions.',
+     'Think of a spam filter. It learns patterns from messages people have marked as spam, then uses those clues to sort a new email.',
+     'Let’s take speech recognition. First, a model learns from recordings paired with their transcripts. When you speak, it uses those patterns to predict the words you said. What do you think happens if the room is noisy?',
+     'Imagine pointing a camera at a plant. A model trained on labelled photos can compare the shape and texture of its leaves to suggest a species.'],
+    [/\b(cloud computing|cloud services)\b/i,'Cloud computing means using storage or computing power over the internet when you need it.',
+     'Say your college hosts a coding contest. You can rent extra servers for the busy afternoon, then release them when the contest ends.',
+     'A provider manages the hardware. You request resources such as a virtual machine, choose how much capacity you need, and pay according to the service plan. What might change if traffic suddenly doubled?',
+     'Saving a photo online and opening it later on a different phone is a simple example of cloud storage.']
+  ];
+  const follow=/^(?:can you |could you |please )?(?:give (?:me )?(?:another|an|a real life) example|for example|another example|one more example|one more|explain (?:it|that|more|again)|tell me more|go on|more detail|make it (?:simpler|shorter)|simplify (?:it|that)|why|how|in simple (?:words|terms)|how does (?:it|that) work)(?: please)?$/;
+  const topic=x=>topics.find(t=>t[0].test(x));
+  const item=topic(q)||(follow.test(q)&&prev.slice(-5).reverse().map(topic).find(Boolean));
+  if(item){
+    if(/example|one more/.test(q))return prior?.includes(item[2])?item[4]:item[2];
+    if(/simpl|short/.test(q))return item[1];
+    if(follow.test(q)||/step.by.step|in detail/.test(q)||style==='teach')return item[3];
+    if(style==='short')return item[1];
+    return item[1]+' '+item[2]
+  }
+  if(/^(?:hello|hi|hey|hi there|hey there|good (?:morning|afternoon|evening))(?: soniq| bro)?$/.test(q)){
+    const known=prev.slice().reverse().map(extract).find(Boolean);
+    return known?'Hey, '+known+'! What’s on your mind?':'Hey, good to hear from you! What’s on your mind?'
+  }
+  if(/^(?:tell me a |another |one more )?(?:fun fact|interesting fact|fact)$/.test(q))
+    return prior?.includes('Venus')?'An octopus has three hearts. Two pump blood to the gills, and one supplies the rest of the body.':'Venus takes longer to spin once on its axis than it takes to orbit the Sun.';
+  if(/lightning.*thunder|thunder.*lightning/.test(q))return 'The flash and the thunder start almost together. Light travels much faster than sound, so you see the flash first.';
+  return null
+}
+
+function demoAnswer(query,turns,language,style='natural'){
+  const direct=quickAnswer(query,turns,language,style,true);if(direct)return direct;
+  const q=query.trim().toLowerCase().replace(/[?!।.]+$/,'').replace(/[’]/g,"'");
+  const hi=language==='hi-IN'||/[\u0900-\u097f]/.test(q);
+  const say=(en,hindi)=>hi?hindi:en;
+  const nameOf=t=>t.match(/(?:my name is|call me|mera naam|मेरा नाम)\s+([\p{L}\p{M}'-]{1,32})/iu)?.[1];
+  const name=nameOf(query);
+  const previous=turns.filter(t=>t.role==='user').map(t=>t.content);
+  const last=previous.at(-1)||'';
+  const jokes=[
+    say('Why do programmers prefer dark mode? Because light attracts bugs.','कंप्यूटर को ठंड क्यों लगी? क्योंकि उसकी सारी विंडोज़ खुली थीं।'),
+    say('I told my laptop I needed a break. Now it keeps showing me holiday packages.','टीचर ने पूछा, होमवर्क कहाँ है? बच्चे ने कहा, मैम वो तो घर पर ही करना था।'),
+    say('Why was the maths book sad? It had too many problems.','गणित की किताब उदास क्यों थी? क्योंकि उसके पास बहुत सारी समस्याएँ थीं।')
+  ];
+  if(/what(?:'s| is) my name|remember my name|mera naam kya|मेरा नाम क्या/.test(q)){
+    const n=previous.reverse().map(nameOf).find(Boolean);
+    return n?say('You told me your name is '+n+'.','आपने बताया था कि आपका नाम '+n+' है।'):say('I don’t know yet. Tell me by saying “My name is…”','अभी मुझे आपका नाम नहीं पता। अपना नाम बताइए।')
+  }
+  if(name)return say('Nice to meet you, '+name+'! I’ll remember your name in this chat.',name+', आपसे मिलकर अच्छा लगा। इस बातचीत में मुझे आपका नाम याद रहेगा।');
+  if(/what did i (say|ask)|last question|पिछला सवाल/.test(q))return last?say('You asked “'+last+'”','आपने पूछा था “'+last+'”'):say('This is your first question.','यह आपका पहला सवाल है।');
+  const expr=q.replace(/^(?:what is|what's|calculate|solve|how much is)\s+/,'').replace(/multiplied by|times|into|गुणा/g,'*').replace(/divided by|बटा/g,'/').replace(/plus|जोड़/g,'+').replace(/minus|घटा/g,'-');
+  const match=expr.match(/^(-?\d{1,12}(?:\.\d+)?)\s*([+*/x×÷-])\s*(-?\d{1,12}(?:\.\d+)?)$/);
+  if(match){
+    const a=Number(match[1]),b=Number(match[3]),op=match[2];
+    const num=op==='+'?a+b:op==='-'?a-b:'*x×'.includes(op)?a*b:a/b;
+    if(!Number.isFinite(num))return say('Division by zero is undefined.','शून्य से भाग परिभाषित नहीं है।');
+    return say('The answer is ','उत्तर है ')+Number(num.toPrecision(12))+'.'
+  }
+  if(/introduce|your name|who are you|about yourself|तुम कौन|परिचय|आप कौन|आपका नाम/.test(q))return say('Hey, I’m Soniq. I can talk through an idea, help you practise for class, or tell you a terrible programming joke. Where should we start?','नमस्ते, मैं सोनिक हूँ। मैं आपकी आवाज़ को शब्दों में बदलकर जवाब बोलता हूँ। डेमो मोड में मेरे जवाब पहले से लिखे गए हैं। आप मुझसे एआई के बारे में पूछ सकते हैं।');
+  if(/who (made|created|built|developed|designed) (?:you|soniq|this bot)|your (creator|developer)|किसने बनाया/.test(q))return say('I’m Ram Kumar’s college project, built with help from ChatGPT. My interface uses HTML, CSS and JavaScript.','मैं राम कुमार का कॉलेज प्रोजेक्ट हूँ। मुझे बनाने में चैट जीपीटी ने मदद की है।');
+  if(/what can you do|^help(?: me)?$|आप क्या कर/.test(q))return say('Try a coding quiz, ask me to explain binary search, or give me a calculation. For open-ended questions, tap Choose AI model.','मैं अपना परिचय दे सकता हूँ, एआई समझा सकता हूँ और चुटकुले सुना सकता हूँ।');
+  if(/how (do you|does (it|this|soniq)) work|architecture|कैसे काम/.test(q))return say('Your browser converts speech into text. Demo mode matches it to a built-in answer. In AI mode a language model generates a reply. Your browser then reads that text aloud.','ब्राउज़र आपकी आवाज़ को टेक्स्ट में बदलता है। डेमो में तय जवाब मिलते हैं और एआई मोड में भाषा मॉडल जवाब बनाता है। फिर ब्राउज़र उसे पढ़कर सुनाता है।');
+  if(/joke|funny|चुटकुल|जोक/.test(q)||(/another|one more|एक और/.test(q)&&previous.some(x=>/joke|funny|चुटकुल|जोक/i.test(x))))return jokes[turns.filter(t=>jokes.includes(t.content)).length%jokes.length];
+  if(/example|उदाहरण/.test(q)&&/ai|intelligence|machine learning|एआई/i.test(last))return say('Think of a spam filter. It learns from emails people have marked as spam. When a new email arrives, it uses those patterns to estimate whether the email belongs in your inbox.','स्पैम फ़िल्टर पुराने ईमेल से सीखता है कि कौन से संदेश बेकार हैं। फिर वह नए ईमेल पर उन्हीं पैटर्न का इस्तेमाल करता है।');
+  if(/\bai\b|artificial intelligence|एआई|ए आई|कृत्रिम बुद्धिमत्ता/.test(q))return say('Artificial intelligence is a way to make computers perform tasks like recognising speech or answering questions. For example, a voice recogniser learns patterns from recorded speech so it can turn new sounds into words.','आर्टिफिशियल इंटेलिजेंस को कृत्रिम बुद्धिमत्ता कहते हैं। इसकी मदद से कंप्यूटर उदाहरणों से सीखते हैं। जैसे आपका फ़ोन आपकी आवाज़ को पहचान कर उसे शब्दों में बदलता है।');
+  if(/machine learning|मशीन लर्निंग/.test(q))return say('Machine learning is a part of AI where a program learns patterns from examples. Show it labelled photos of cats and dogs, and it can learn to classify a new photo.','मशीन लर्निंग में कंप्यूटर उदाहरणों से पैटर्न सीखता है। जैसे बहुत सारी तस्वीरें देखकर कुत्ते और बिल्ली में फर्क करना।');
+  if(/binary search|बाइनरी सर्च/.test(q))return say('Binary search works on sorted data. Compare the target with the middle item and discard the half that cannot contain it. Repeat until you find the target or run out of items. This takes logarithmic time.','बाइनरी सर्च में क्रम से लगे डेटा के बीच वाले मान से तुलना करते हैं। हर बार आधे मान हट जाते हैं।');
+  if(/\bdsa\b|data structure|algorithm/.test(q))return 'DSA stands for data structures and algorithms. A data structure organises information, while an algorithm describes the steps to solve a problem. For example, you can use binary search on a sorted array.';
+  if(/c\+\+|c plus plus/.test(q))return 'C++ is a compiled programming language. It gives you direct control over memory and comes with a standard library of useful tools, like vectors, maps and sorting algorithms.';
+  if(/python/.test(q))return 'Python is a programming language known for readable syntax. People use it to build websites, automate tasks and train machine learning models.';
+  if(/javascript/.test(q))return 'JavaScript gives this page its behaviour. It handles the mic button, draws the moving waves and sends text to the selected answer engine.';
+  if(/capital of india|भारत की राजधानी/.test(q))return say('New Delhi is the capital of India.','भारत की राजधानी नई दिल्ली है।');
+  if(/समय|कितने बज/.test(q))return new Date().toLocaleTimeString(hi?'hi-IN':language,{hour:'numeric',minute:'2-digit'});
+  if(/तारीख/.test(q))return new Date().toLocaleDateString(hi?'hi-IN':language,{dateStyle:'full'});
+  if(/how are you|कैसे हो|कैसे हैं/.test(q))return say('Doing well, thanks! I’m ready for your questions.','मैं ठीक हूँ, धन्यवाद। आप कैसे हैं?');
+  if(/thank|धन्यवाद|शुक्रिया/.test(q))return say('You’re welcome!','आपका स्वागत है।');
+  if(/नमस्ते|हेलो|हैलो|नमस्कार/.test(q))return say('Hello! I’m Soniq. Try saying “Introduce yourself” or “Explain AI”.','नमस्ते! मैं सोनिक हूँ। मुझसे पूछिए, एआई क्या है?');
+  if(/bye|goodbye|अलविदा/.test(q))return say('Goodbye! Have a great day.','फिर मिलेंगे। आपका दिन अच्छा हो।');
+  return say('I need an AI model for that one. Tap “Ask AI” and I’ll take your question with me.','डेमो में कुछ ही सवालों के जवाब हैं। पूछिए, एआई क्या है, या कोई चुटकुला सुनाओ। दूसरे सवालों के लिए ऊपर से ऑन डिवाइस एआई चुनिए।');
+}
+</script>
+<script id="ttsWorker" type="text/plain">
+let model,sequence=Promise.resolve(),cancelThrough=0;
+async function run(job){
+  const {id,text,voice,speed}=job;
+  if(id<=cancelThrough)return;
+  try{
+    if(!model){
+      const {KokoroTTS}=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
+      model=await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{
+        device:'wasm',dtype:'q8',progress_callback:r=>{
+          if(r.status==='progress'&&r.file?.endsWith('.onnx'))postMessage({mb:Math.round(r.loaded/1e6)})
+        }
+      });
+      postMessage({ready:true})
+    }
+    if(id<=cancelThrough)return;
+    const result=await model.generate(text,{voice,speed});
+    if(id<=cancelThrough)return;
+    const pcm=result.audio;
+    if(!pcm?.length||!pcm.some(n=>Math.abs(n)>.001))throw Error('No audio was produced');
+    postMessage({id,pcm,rate:result.sampling_rate||24000},[pcm.buffer])
+  }catch(e){postMessage({id,failed:true,detail:e.message?.slice(0,200)})}
+}
+self.onmessage=({data})=>{
+  if(data.stop){cancelThrough=Math.max(cancelThrough,data.stop);return}
+  sequence=sequence.then(()=>run(data))
+}
+</script>
+<script id="localWorker" type="text/plain">
+function listSize(question){
+  if(!/^(?:please |can you |could you )?(?:give(?: me)?|suggest|list|name|recommend|show(?: me)?|brainstorm|propose|provide|write)\s+/i.test(question))return 0;
+  const m=question.match(/^(?:please |can you |could you )?\w+(?: me)? (?:exactly |just |only )?(two|three|four|five|six|seven|eight|nine|ten|[2-9]|10)\b/i);
+  if(!m||/\b(?:paragraphs?|lines?|sentences?|stanzas?|words? (?:or less|or fewer)|times|reasons? why .+ and why)\b|\b(?:as|in) (?:a )?(?:table|json|csv|paragraph|poem|sentence|bullet)|\bunnumbered\b/i.test(question))return 0;
+  return Number(m[1])||'zero one two three four five six seven eight nine ten'.split(' ').indexOf(m[1].toLowerCase())
+}
+// Let the model choose examples. The app handles numbering and item count.
+function listPlan(question){
+  const count=listSize(question);
+  if(!count)return null;
+  const clean=question.replace(/\nAnswer in one short sentence\.$/i,'').trim();
+  const match=clean.match(/^(?:please |can you |could you )?(?:list|name|give(?: me)?|show(?: me)?|provide)\s+(?:exactly |only |just )?(?:[a-z]+|\d+)\s+(?:examples? of )?([a-z][a-z -]{1,60}?)(?: (?:as|in) a numbered list)?[.?!]?(?: (?:just|only) (?:their |the )?names[.!]?)?$/i);
+  if(!match||/\b(?:and|or|with|without|how|ideas?|reasons?|facts?|ways?|tips?|steps?|sentences?|examples?|quotes?|advantages?|disadvantages?|questions?|names? for|in a|as a|differences?|points?|that|which|why|code|programs?)\b/i.test(match[1]))return null;
+  const number='zero one two three four five six seven eight nine ten'.split(' ')[count];
+  return {count,query:'Can you tell me the names of '+number+' '+match[1]+'? Answer in one short sentence.'}
+}
+function toList(text,count){
+  const clean=text.trim().replace(/^(?:sure|of course|certainly)[!,.]?\s*/i,'')
+    .replace(/^(?:the names of |here |these |examples of ).{0,90}?\b(?:are|include)[: ]+|^[^:\n]{1,75}:\s*/i,'').replace(/[.!]+$/,'');
+  let items=clean.split(/(?:^|\s)\d+[.)]\s+/).filter(Boolean);
+  if(items.length<2)items=clean.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i);
+  items=items.map(item=>item.trim().replace(/[.!]+$/,'')).filter(Boolean);
+  if(items.length!==count||new Set(items.map(x=>x.toLowerCase())).size!==count||items.some(item=>item.length>80||!/[\p{L}]/u.test(item)))return text.trim();
+  return items.map((item,i)=>(i+1)+'. '+item).join('\n')
+}
+
+let generate,stopper,TextStream;
+self.onmessage=async({data})=>{
+  try{
+    if(data.type==='init'){
+      const {pipeline,env,InterruptableStoppingCriteria,TextStreamer}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js');
+      env.allowLocalModels=false;
+      env.backends.onnx.wasm.numThreads=1;
+      stopper=new InterruptableStoppingCriteria();TextStream=TextStreamer;
+      generate=await pipeline('text-generation',data.big?'onnx-community/Qwen2.5-1.5B-Instruct':'onnx-community/Qwen2.5-0.5B-Instruct',{
+        device:'wasm',dtype:'q8',progress_callback:r=>{
+          if(r.file?.endsWith('.onnx')&&r.status==='progress')postMessage({progress:Math.round(r.loaded/1e6)})
+        }
+      });
+      postMessage({ready:true});return
+    }
+    if(data.type==='stop'){stopper?.interrupt();return}
+    stopper.reset();
+    const messages=data.messages,turn=messages.at(-1),plan=listPlan(turn.content);
+    if(plan)turn.content=plan.query;
+    let shown='',loop=false;
+    const streamer=new TextStream(generate.tokenizer,{skip_prompt:true,skip_special_tokens:true,
+      callback_function:chunk=>{
+        shown+=chunk;
+        if(/(?:^|\s)(?:\d+\.\s*){6}$/.test(shown)||/(.{18,100})\1\1$/i.test(shown.slice(-310))){
+          loop=true;stopper.interrupt();return
+        }
+        if(!plan)postMessage({id:data.id,chunk})
+      }});
+    const out=await generate(messages,{streamer,max_new_tokens:plan?72:data.limit,do_sample:false,repetition_penalty:1.08,stopping_criteria:stopper});
+    const text=out[0].generated_text.at(-1).content.trim();
+    const answer=loop?'':plan?toList(text,plan.count):text;
+    if(!answer)throw Error();
+    postMessage({id:data.id,answer})
+  }catch{postMessage({id:data.id,error:true})}
+}
+</script>
+<script>
+const names={native:'Browser AI',demo:'Demo mode',local:'Quick AI',plusAI:'Larger AI',cloud:'Gemini'};
+const cloudAvailable=!!document.querySelector('meta[name="soniq-server"]');
+let mode=cloudAvailable?'cloud':'demo';
+let picked='local',worker,ready=false,busy=false,pending=null,active=null,serial=0;
+let recognition=null,utterance=null,restartTimer,speechTimer,toastTimer;
+let chats=read('chats',[]),chat={messages:[],mode},prefs=read('prefs',{lang:'en-IN',voice:true,speed:'1'});
+const synth=window.speechSynthesis,Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+synth?.getVoices();
+function read(key,fallback){try{return JSON.parse(localStorage.getItem('soniq.'+key))??fallback}catch{return fallback}}
+function store(key,val){try{localStorage.setItem('soniq.'+key,JSON.stringify(val))}catch{toast('Browser storage unavailable. This change is temporary.')}}
+function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5200)}
+function icon(btn,id,title){
+  btn.querySelector('use').setAttribute('href','#'+id);btn.title=title;btn.setAttribute('aria-label',title)
+}
+// Use the decoded samples already being played. The meter never starts a mic.
+let meterFrame=0,meterTime=0;
+function drawMeter(t=0){
+  const canvas=$('meter');
+  if(!app.classList.contains('chat')||app.dataset.phase==='idle'){meterFrame=0;return}
+  meterFrame=requestAnimationFrame(drawMeter);
+  if(t-meterTime<40)return;
+  meterTime=t;
+  const ctx=canvas.getContext('2d'),playingNow=!!audioNode;
+  ctx.clearRect(0,0,232,52);
+  const g=ctx.createLinearGradient(0,0,232,0);g.addColorStop(0,'#549dff');g.addColorStop(.5,'#6058fa');g.addColorStop(1,'#ad65ff');ctx.strokeStyle=g;
+  ctx.lineWidth=5;ctx.lineCap='round';
+  let arr=null,center=0;
+  if(playingNow){arr=audioNode.buffer.getChannelData(0);center=Math.floor((audioContext.currentTime-audioNode.atTime)*audioNode.buffer.sampleRate)}
+  for(let i=0;i<25;i++){
+    let level=.4+.23*Math.sin(i*.84+t*.005)+.23*Math.sin(i*.5-t*.007);
+    if(arr){
+      let val=0;
+      for(let k=0;k<135;k+=3)val+=Math.abs(arr[center+(i-12)*135+k]||0);
+      level=Math.min(1,val/4)
+    }
+    const length=1+19*(reduced.matches ? .55:level)*Math.sin(Math.PI*(i+1)/26);
+    ctx.beginPath();ctx.moveTo(8+i*9,26-length);ctx.lineTo(8+i*9,26+length);ctx.stroke()
+  }
+}
+
+function phase(state='idle',detail=''){
+  app.dataset.phase=state;$('talkNow').hidden=state!=='speaking';
+  const text=detail||({idle:'',speaking:'Speaking…',thinking:'Thinking…',listening:'Listening…',waiting:'Listening again shortly…'})[state];
+  $('hint').textContent=text||'Tap the mic to talk or type a message below.';
+  $('state').textContent=text;
+  if(state!=='idle'&&!meterFrame)meterFrame=requestAnimationFrame(drawMeter);
+  icon($('mic'),state==='idle'?'micIcon':'stop',state==='idle'?'Start talking':'Stop');
+  $('send').disabled=!input.value.trim()||!!active;
+}
+function updatePrefs(){
+  currentLabel();$('style').value=prefs.style;$('voice').checked=prefs.voice;$('language').value=prefs.lang;
+  $('hands').disabled=!prefs.voice;
+  if(!prefs.voice)$('hands').checked=false;
+  handsState();
+  icon($('speaker'),prefs.voice?'sound':'mute',prefs.voice?'Mute spoken replies':'Enable spoken replies');
+  $('speaker').setAttribute('aria-pressed',prefs.voice);
+  $('languages').title='Speech language · '+$('language').selectedOptions[0].text;
+}
+function toggleVoice(value){
+  prefs.voice=value;updatePrefs();store('prefs',prefs);
+  if(!value&&['speaking','waiting'].includes(app.dataset.phase))silence();
+}
+// Speech uses a separate worker so chat and the stop button stay responsive.
+const voices=[
+ ['af_heart','Heart','US · Female','#734aed','#ebe3ff'],
+ ['am_michael','Michael','US · Male','#286dd7','#dfedff'],
+ ['bf_emma','Emma','UK · Female','#bb487d','#ffe3ef'],
+ ['bm_george','George','UK · Male','#107a76','#dbf5f1'],
+ ['af_bella','Bella','US · Female','#b06224','#ffebd8'],
+ ['am_fenrir','Fenrir','US · Male','#5260d0','#e3e6ff']
+];
+const geminiVoices=[['g:Aoede','Aoede','Breezy'],['g:Puck','Puck','Upbeat'],['g:Kore','Kore','Firm'],['g:Charon','Charon','Informative']];
+let category='kokoro',audioContext,audioNode,tts,ttsReady=false,jobId=0,playing=null;
+const waiting=new Map(),audioCache=new Map();
+let prepared=null;
+function warmFirstSentence(text){
+  if(!active||prepared||!prefs.voice||!audioContext||document.hidden||
+    document.querySelector('dialog[open]')||!voices.some(v=>v[0]===prefs.english)||
+    /[\u0900-\u097f]|\x60/.test(text)||!/[.!?]\s/.test(text))return;
+  const first=chunks(text)[0];
+  if(!first||first.length<18||!/[.!?]$/.test(first))return;
+  const id=prefs.english;
+  prepared={first,id,speed:prefs.speed,promise:makeAudio(first,id,active.signal).then(buffer=>({buffer}),error=>({error}))}
+}
+
+prefs.english??='af_heart';prefs.hindi??='device:auto';prefs.style??='natural';
+if(!Number.isFinite(Number(prefs.speed)))prefs.speed='1';
+if(!cloudAvailable){
+  if(prefs.english.startsWith('g:'))prefs.english='af_heart';
+  if(prefs.hindi.startsWith('g:'))prefs.hindi='device:auto'
+}
+prefs.speed=String(Math.max(.8,Math.min(1.3,Number(prefs.speed))));
+const langKey=()=>prefs.lang==='hi-IN'?'hindi':'english';
+function devices(lang){
+  const p=lang.slice(0,2);
+  const score=v=>(v.lang.replace('_','-')===lang?10:0)+(/natural|enhanced|premium|neural/i.test(v.name)?30:0)+(/google|siri/i.test(v.name)?15:0);
+  return (synth?.getVoices()||[]).filter(v=>v.lang.toLowerCase().startsWith(p)).sort((a,b)=>score(b)-score(a))
+}
+function labelFor(id){
+  return [...voices,...geminiVoices].find(v=>v[0]===id)?.[1]||devices(prefs.lang).find(v=>'device:'+v.voiceURI===id)?.name||'Device'
+}
+function currentLabel(){
+  const name=labelFor(prefs[langKey()]);
+  $('voiceBtn').querySelector('span').textContent=name;
+  $('voiceBtn').title='Choose voice · '+name;$('voiceSelect').textContent=name;
+  $('pace').textContent=Number(prefs.speed)+'×';$('tempo').value=prefs.speed
+}
+function setCategory(tab){
+  silence();category=tab;voicePanel()
+}
+function voicePanel(){
+  const list=$('voiceList');list.replaceChildren();list.className=category;
+  for(const key of ['kokoro','device','gemini'])$(key+'Tab').setAttribute('aria-pressed',key===category);
+  let rows=voices;
+  let note='English neural voices by Kokoro. First use downloads a 92 MB model plus runtime files. Generating speech can take a moment. Tap play to hear a sample, then select a name.';
+  if(category==='device'){
+    const language=prefs.lang;
+    rows=devices(language).map(v=>['device:'+v.voiceURI,v.name,v.lang+(v.localService?' · Installed':' · Online')]);
+    if(rows.length)rows.unshift(['device:auto','Best available',language]);
+    else list.append(make('p','','No compatible voice found. Check your device’s speech settings or select an English neural voice.'));
+    note='Device voices depend on your browser and may sound synthetic. Change speech language in Settings to see other languages.'
+  }else if(category==='gemini'){
+    rows=geminiVoices;note='English and Hindi with Gemini. Reply text and previews go to Google. Your server’s API usage and charges apply.'
+  }
+  $('voiceNote').textContent=note;
+  for(const [id,name,desc,tone,bg] of rows){
+    const isChosen=prefs[langKey()]===id;
+    const row=make('div','sample'+(isChosen?' selected':''));
+    row.style.setProperty('--tone',tone||'#6751de');row.style.setProperty('--bg',bg||'#ede9ff');
+    const choose=make('button','choose',name);
+    choose.setAttribute('aria-pressed',isChosen);choose.append(make('small','',desc));
+    choose.onclick=()=>{
+      silence();if(category==='kokoro'&&langKey()==='hindi')prefs.lang='en-IN';
+      prefs[langKey()]=id;toggleVoice(true);voicePanel();$('voiceStatus').textContent=name+' selected.'
+    };
+    const play=tool('playIcon','Preview '+name,()=>{
+      unlockAudio();
+      if(playing?.sample===id){silence();return}
+      const hindi=category!=='kokoro'&&langKey()==='hindi';
+      speak(hindi?'नमस्ते। आज आप किस बारे में बात करना चाहेंगे?':'Hey, it’s good to hear from you. What’s on your mind?',false,id)
+    });
+    play.className='listen';play.dataset.sample=id;play.dataset.name=name;
+    row.append(play,choose);
+    if(isChosen){const tick=make('span','');tick.innerHTML='<svg class="tick"><use href="#tick"/></svg>';row.append(tick)}
+    list.append(row)
+  }
+}
+function studio(){
+  if(active){toast('Stop the current answer before previewing voices.');return}
+  if($('settings').open)$('settings').close();
+  const id=prefs[langKey()];
+  setCategory(id.startsWith('g:')?'gemini':id.startsWith('device:')?'device':'kokoro');
+  $('studio').showModal()
+}
+function unlockAudio(){
+  if(!window.AudioContext&&!window.webkitAudioContext)return;
+  try{
+    audioContext??=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioContext.state!=='running')audioContext.resume().catch(()=>{});
+  }catch{}
+}
+function speechStatus(text){
+  if(!playing)return;
+  if(playing.sample)$('voiceStatus').textContent=text;
+  else phase('speaking',text)
+}
+function releaseSpeech(){
+  prepared=null;
+  clearTimeout(restartTimer);clearTimeout(speechTimer);
+  const old=playing;playing=null;old?.abort.abort();
+  if(audioNode){audioNode.onended=null;try{audioNode.stop()}catch{}audioNode.disconnect();audioNode=null}
+  if(utterance){utterance=null;synth?.cancel()}
+  if(tts&&jobId)tts.postMessage({stop:jobId});
+  for(const request of waiting.values())request.reject(Error('Cancelled'));
+  waiting.clear();
+  $('voiceStatus').textContent='';
+  for(const btn of document.querySelectorAll('.listen'))icon(btn,'playIcon','Preview '+btn.dataset.name);
+  if(!active)phase()
+}
+function silence(){
+  if(recognition){const rec=recognition;recognition=null;rec.abort()}
+  releaseSpeech()
+}
+function chunks(text){
+  const cleaned=text.replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g,' I’ve put the code in the chat. ')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/https?:\/\/\S+/g,'the link in the chat')
+    .replace(/Score (\d)\/5 · (\d) of 5 · /g,'Your score is $1 out of 5. Question $2. ').replace(/1 of 5 · /g,'Question one. ').replace(/O\(log n\)/g,'logarithmic').replace(/O\(1\)/g,'constant')
+    .replace(/C\+\+/gi,'C plus plus').replace(/\bSoniq\b/gi,'Sonic').replace(/[*#_\x60]/g,'')
+    .replace(/\n+/g,'. ').replace(/\s+/g,' ').replace(/([.?!])\./g,'$1').trim();
+  const all=[];let buffer='';
+  const sentences=cleaned.split(/(?<=[.?!।])\s+/u);
+  for(let part of sentences){
+    while(part.length>210){
+      const prefix=part.slice(0,205),cut=prefix.lastIndexOf(' ')>30?prefix.lastIndexOf(' '):205;
+      if(buffer){all.push(buffer);buffer=''}
+      all.push(part.slice(0,cut));part=part.slice(cut).trim()
+    }
+    if(buffer&&(buffer.length+part.length>160||buffer.length>55||(!all.length&&buffer.length>=18))){all.push(buffer);buffer=''}
+    buffer=(buffer+' '+part).trim()
+  }
+  if(buffer)all.push(buffer);
+  return all
+}
+function bootVoice(){
+  if(tts)return;
+  const url=URL.createObjectURL(new Blob([$('ttsWorker').textContent],{type:'text/javascript'}));
+  try{tts=new Worker(url,{type:'module'})}finally{URL.revokeObjectURL(url)}
+  const fail=()=>{
+    tts.terminate();tts=null;ttsReady=false;
+    for(const request of waiting.values())request.reject(Error('Voice engine unavailable. Check your connection or use Device voices.'));
+    waiting.clear()
+  };
+  tts.onerror=fail;
+  tts.onmessage=({data})=>{
+    if(data.ready){ttsReady=true;if(waiting.size)speechStatus('Preparing voice…');return}
+    if(data.mb!=null){if(waiting.size)speechStatus('Loading voice · '+data.mb+' / 92 MB');return}
+    if(data.failed){console.warn('Neural voice:',data.detail);if(!ttsReady){fail();return}}
+    const req=waiting.get(data.id);if(!req)return;
+    waiting.delete(data.id);
+    if(data.failed)req.reject(Error('Couldn’t synthesize this reply. Try another voice.'));
+    else req.resolve(data)
+  }
+}
+async function makeAudio(text,id,signal){
+  const key=JSON.stringify([id,prefs.speed,text]);
+  if(audioCache.has(key))return audioCache.get(key);
+  let buf;
+  if(id.startsWith('g:')){
+    const res=await fetch('/api/voice',{method:'POST',headers:{'Content-Type':'application/json'},signal,body:JSON.stringify({text,voice:id.slice(2),speed:Number(prefs.speed)})});
+    if(!res.ok)throw Error('Gemini voice unavailable. Check model access or choose another voice.');
+    buf=await audioContext.decodeAudioData(await res.arrayBuffer())
+  }else{
+    bootVoice();
+    const sample=await new Promise((resolve,reject)=>{
+      const job=++jobId;waiting.set(job,{resolve,reject});
+      tts.postMessage({id:job,text,voice:id,speed:Number(prefs.speed)})
+    });
+    buf=audioContext.createBuffer(1,sample.pcm.length,sample.rate);buf.copyToChannel(sample.pcm,0)
+  }
+  if(audioCache.size>=14)audioCache.delete(audioCache.keys().next().value);
+  audioCache.set(key,buf);return buf
+}
+function playPCM(buffer,signal){
+  if(audioContext.state!=='running')throw Error('Tap play or Read aloud to enable sound in this tab.');
+  return new Promise((resolve,reject)=>{
+    const node=audioNode=audioContext.createBufferSource();node.buffer=buffer;
+    node.connect(audioContext.destination);
+    const cancel=()=>reject(Error('Cancelled'));
+    signal.addEventListener('abort',cancel,{once:true});
+    node.onended=()=>{signal.removeEventListener('abort',cancel);node.disconnect();audioNode=null;resolve()};
+    node.atTime=audioContext.currentTime;node.start()
+  })
+}
+function playDevice(text,id,lang,signal){
+  if(!synth||!window.SpeechSynthesisUtterance)throw Error('Device speech unavailable. Try an English neural voice.');
+  const options=devices(lang);
+  const chosen=options.find(v=>'device:'+v.voiceURI===id)||options[0];
+  if(!chosen&&lang==='hi-IN')throw Error('Install a Hindi voice or select a Gemini voice on the configured server.');
+  return new Promise((resolve,reject)=>{
+    const u=utterance=new SpeechSynthesisUtterance(text);
+    u.lang=chosen?.lang||lang;if(chosen)u.voice=chosen;u.rate=Number(prefs.speed);
+    const cancel=()=>reject(Error('Cancelled'));signal.addEventListener('abort',cancel,{once:true});
+    const done=ok=>{
+      if(utterance!==u)return;
+      signal.removeEventListener('abort',cancel);clearTimeout(speechTimer);
+      if(ok){utterance=null;resolve()}else reject(Error('Device speech failed. Try a different voice.'))
+    };
+    u.onend=()=>done(true);u.onerror=()=>done(false);speechTimer=setTimeout(()=>done(false),50000);
+    synth.speak(u)
+  })
+}
+async function speak(text,again=false,sample=null){
+  if(active)return;
+  const words=chunks(text);if(!words.length){silence();return}
+  const hindi=/[\u0900-\u097f]/.test(text);
+  const id=sample||(hindi?prefs.hindi:prefs.english);
+  const lang=hindi?'hi-IN':prefs.lang==='hi-IN'?'en-IN':prefs.lang;
+  const warm=!sample&&prepared?.id===id&&prepared?.first===words[0]&&prepared?.speed===prefs.speed?prepared.promise:null;
+  if(!warm)silence();
+  prepared=null;unlockAudio();
+  const session=playing={sample,abort:new AbortController()};
+  const signal=session.abort.signal;
+  if(sample)for(const b of document.querySelectorAll('.listen'))if(b.dataset.sample===sample)icon(b,'stop','Stop preview');
+  const name=labelFor(id);
+  try{
+    const device=id.startsWith('device:');
+    if(!device&&!audioContext)throw Error('Web Audio unavailable. Choose a device voice.');
+    const prepare=i=>makeAudio(words[i],id,signal).then(buffer=>({buffer}),error=>({error}));
+    let next=device?null:(warm||prepare(0));
+    for(let i=0;i<words.length;i++){
+      if(playing!==session)return;
+      if(device){
+        speechStatus('Speaking · '+name);await playDevice(words[i],id,lang,signal)
+      }else{
+        speechStatus('Preparing '+name+'…');
+        const {buffer,error}=await next;if(error)throw error;
+        if(playing!==session)return;
+        if(i+1<words.length)next=prepare(i+1);
+        speechStatus('Speaking · '+name);await playPCM(buffer,signal)
+      }
+    }
+    if(playing!==session)return;
+    releaseSpeech();
+    if(sample)$('voiceStatus').textContent='Preview finished. Select a name to use that voice.';
+    if(again&&$('hands').checked&&!document.hidden&&!document.querySelector('dialog[open]')){
+      phase('waiting');restartTimer=setTimeout(listen,420)
+    }
+  }catch(err){
+    if(playing!==session)return;
+    releaseSpeech();if(sample)$('voiceStatus').textContent=err.message;else toast(err.message)
+  }
+}
+function stop(){
+  if(active){
+    const req=active;active.abort();active=null;
+    if(pending){worker?.postMessage({type:'stop'});pending.reject(Error('Stopped'));pending=null}
+    if(chat.messages.at(-1)?.role==='user')undoTurn(req)
+  }
+  silence()
+}
+function voiceCommand(text){
+  const q=text.toLowerCase().trim().replace(/[.?!।]+$/,'').replace(/^(?:please |can you )/,'');
+  const hi=prefs.lang==='hi-IN';
+  const selected=voices.find(v=>new RegExp('^(?:switch (?:your )?voice to|use (?:the )?voice|switch to|sound like|change (?:your )?voice to) '+v[1].toLowerCase()+'$').test(q));
+  let message;
+  if(selected){
+    prefs.english=selected[0];prefs.voice=true;prefs.lang=hi?'en-IN':prefs.lang;
+    message='Sure, I’ll use '+selected[1]+' now.'
+  }else if(/^(?:speak|talk|go) (?:a little |a bit )?(?:slower|faster)|^(?:slow down|speed up|धीरे बोलो|तेज़ बोलो)$/.test(q)){
+    const faster=/faster|speed up|तेज़/.test(q);
+    prefs.speed=String(Math.max(.8,Math.min(1.3,Math.round((Number(prefs.speed)+(faster ? .1 : -.1))*100)/100)));
+    message=hi?'अब मेरी रफ़्तार कैसी है?':'How does this pace sound?'
+  }else if(/^(?:speak (?:in )?hindi|switch to hindi|हिंदी में बोलो|हिन्दी में बोलो)$/.test(q)){
+    prefs.lang='hi-IN';message='ठीक है, अब हम हिंदी में बात करेंगे।'
+  }else if(/^(?:speak (?:in )?english|switch to english|अंग्रेजी में बोलो|इंग्लिश में बोलो)$/.test(q)){
+    prefs.lang='en-IN';message='Sure, let’s switch to English.'
+  }else if(/^(?:keep it short|short answers|tutor mode|switch to tutor mode|conversational mode)$/.test(q)){
+    prefs.style=q.includes('tutor')?'teach':q.includes('conversational')?'natural':'short';
+    message=prefs.style==='teach'?'Okay, I’ll walk you through it step by step.':prefs.style==='short'?'Got it. I’ll keep it short.':'Let’s chat.'
+  }else return false;
+  if(typeof mode!=='undefined'&&prefs.lang==='hi-IN'){
+    $('native').hidden=true;
+    if(mode==='native'){const draft=input.value;reset('demo',chat);input.value=draft;resizeInput()}
+  }else if(typeof checkBrowserAI!=='undefined'&&hi&&prefs.lang!=='hi-IN')checkBrowserAI();
+  updatePrefs();store('prefs',prefs);toast(message);if(prefs.voice)speak(message,true);
+  return true
+}
+
+function listen(){
+  unlockAudio();
+  if(active||document.hidden)return;
+  silence();
+  if(!window.isSecureContext||!Recognition){toast('For voice input, open the HTTPS site or localhost in Chrome. You can still type.');return}
+  try{
+    const rec=new Recognition();recognition=rec;rec.lang=prefs.lang;rec.interimResults=true;rec.continuous=false;
+    rec.onresult=e=>{
+      if(rec!==recognition)return;
+      const txt=Array.from(e.results,r=>r[0].transcript).join(' ').trim();
+      if(!txt)return;
+      phase('listening','“'+txt.slice(-80)+'”');
+      if(e.results[e.results.length-1].isFinal){
+        recognition=null;rec.stop();phase();
+        if(/^(stop|stop listening|end chat|रुक जाओ|बस)[.!।]?$/i.test(txt)){toast('Voice session stopped.');return}
+        if(!voiceCommand(txt))send(txt.slice(0,3000),true)
+      }
+    };
+    rec.onerror=e=>{
+      if(rec!==recognition)return;
+      recognition=null;phase();
+      toast(({'not-allowed':'Allow microphone access in your browser’s site settings, then retry.', 'service-not-allowed':'Speech recognition is blocked here. Try Chrome on localhost.', 'audio-capture':'No microphone found. Connect one or type a message.',network:'Speech service unavailable. Check your connection or use text.', 'no-speech':'I didn’t hear anything. Tap the mic to retry.'})[e.error]||'Voice input stopped. Try again or type a message.')
+    };
+    rec.onend=()=>{if(recognition===rec){recognition=null;phase();toast('No speech captured. Tap the mic to retry.')}};
+    phase('listening');rec.start()
+  }catch{recognition=null;phase();toast('Couldn’t start the microphone. Check site permissions or type a message.')}
+}
+function make(tag,cls,txt){
+  const el=document.createElement(tag);el.className=cls;el.textContent=txt||'';return el
+}
+function tool(id,label,fn){
+  const btn=make('button','icon');btn.innerHTML='<svg><use/></svg>';icon(btn,id,label);btn.onclick=fn;return btn
+}
+function appearance(){
+  const selected=prefs.appearance||'light';
+  $('appearance').value=selected;
+  const dark=selected==='dark'||selected==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.classList.toggle('night',dark);
+  document.querySelector('meta[name="theme-color"]').content=dark?'#101324':'#fafbff'
+}
+function handsState(){
+  const enabled=$('hands').checked;
+  $('free').setAttribute('aria-pressed',String(enabled));
+  $('free').title=enabled?'Turn off hands-free chat':'Listen again after each spoken reply';
+  $('free').querySelector('span').textContent=enabled?'Hands-free on':'Hands-free'
+}
+$('free').onclick=()=>{
+  if(!prefs.voice)toggleVoice(true);
+  $('hands').checked=!$('hands').checked;
+  if(!$('hands').checked&&['waiting','listening'].includes(app.dataset.phase))silence();
+  handsState();
+  toast($('hands').checked?'Hands-free is on. Tap the mic to start.':'Hands-free is off.')
+};
+$('hands').onchange=handsState;
+$('appearance').onchange=e=>{prefs.appearance=e.target.value;appearance();store('prefs',prefs)};
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',appearance);
+$('chooseAI').onclick=()=>openDialog('modes');
+$('native').onclick=()=>switchMode('native');
+$('historySearch').oninput=historyList;
+$('export').onclick=()=>{
+  const text=chat.messages.map(m=>(m.role==='user'?'You':'Soniq')+'\n'+m.content).join('\n\n');
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+  a.download='Soniq-'+new Date().toISOString().slice(0,10)+'.txt';a.href=url;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)
+};
+function formatReply(content){
+  const node=make('div','text');
+  const segments=content.split(/\x60{3}([^\n\x60]*\n?[\s\S]*?)\x60{3}/g);
+  for(const [i,part] of segments.entries()){
+    if(i%2){
+      const code=part.replace(/^[a-zA-Z0-9+#.-]*\n/,'').trimEnd();
+      const lang=part.match(/^([a-zA-Z0-9+#.-]+)\n/)?.[1]||'Code';
+      const block=make('section','codeBox'),label=make('div','',lang),copy=make('button','','Copy code');
+      copy.onclick=async()=>{try{await navigator.clipboard.writeText(code);copy.textContent='Copied';setTimeout(()=>copy.textContent='Copy code',1400)}catch{toast('Select the code and copy it manually.')}};
+      label.append(copy);block.append(label,make('pre','',code));node.append(block)
+    }else{
+      for(const s of part.split(/(\*\*[^*\n]+\*\*|\x60[^\x60\n]+\x60)/g)){
+        if(s.startsWith('**')&&s.endsWith('**')&&s.length>4)node.append(make('strong','',s.slice(2,-2)));
+        else if(s.charCodeAt(0)===96&&s.charCodeAt(s.length-1)===96&&s.length>2)node.append(make('code','',s.slice(1,-1)));
+        else node.append(document.createTextNode(s))
+      }
+    }
+  }
+  return node
+}
+function suggest(m){
+  if(m.offer)return;
+  const recent=chat.messages.at(-2)?.content||'';
+  let options=[];
+  if(/(?:Score \d\/5 · |1 of 5 · )/.test(m.content))options=['Skip','End quiz'];
+  else if(/You scored \d out of 5/.test(m.content))options=['Quiz me','Explain binary search'];
+  else if(/^The answer is [-.\d]+/.test(m.content))options=['Double it','Add ten','Divide that by two'];
+  else if(/[\u0900-\u097f]/.test(m.content))options=mode==='demo'?['एआई क्या है?','चुटकुला सुनाओ']:['एक उदाहरण दो','सरल भाषा में समझाओ'];
+  else if(mode!=='demo'){
+    if(/(?:^|\s)2[.)]\s+/.test(m.content))options=['Explain the first one','Expand the second one'];
+    else options=['Give an example','Make it shorter','Explain step by step']
+  }  else if(/binary search|dictionary by opening|guessing game with numbers|Check the middle value/i.test(m.content))options=['Show C++ code','Dry run','Time complexity'];
+  else if(/joke|funny|one more/i.test(recent)&&/bugs|laptop|problems/.test(m.content))options=['Tell me another joke','Quiz me'];
+  else if(/AI stands|speech recognition|machine learning|binary search|sorted|dictionary|guessing game|cloud computing|provider|spam filter|model trained/i.test(m.content))options=['Give me another example','Make it simpler','Quiz me'];
+  else options=['Explain AI','Quiz me','Tell me a joke'];
+  const bar=make('div','');bar.id='suggest';
+  for(const str of options.filter(x=>x==='Skip'||x.toLowerCase()!==recent.toLowerCase())){
+    const button=make('button','',str);button.onclick=()=>send(str,false,true);bar.append(button)
+  }
+  thread.append(bar)
+}
+function appendChunk(chunk){
+  let box=$('stream');
+  if(!box){
+    box=make('div','message assistant');box.id='stream';box.setAttribute('aria-live','off');
+    const by=make('div','byline','Soniq');by.prepend(document.querySelector('.brand svg').cloneNode(true));
+    box.append(by,make('div','text'));thread.append(box)
+  }
+  const bottom=thread.scrollHeight-thread.scrollTop-thread.clientHeight<96;
+  box.lastChild.textContent+=chunk;
+  if(bottom)thread.scrollTop=thread.scrollHeight;
+  phase('thinking','Writing…');
+  warmFirstSentence(box.lastChild.textContent)
+}
+function updateLoading(value,desc){
+  $('modeProgress').hidden=value==null;
+  $('mode').classList.toggle('loading',value!=null);
+  if(value!=null){
+    $('modeProgress').value=value;
+    $('mode').style.setProperty('--load',value+'%');
+    $('mode').querySelector('span').textContent=value===100?'Starting AI…':'Loading '+value+'%'
+  }else $('mode').querySelector('span').textContent=names[mode];
+  $('loadInfo').textContent=desc
+}
+
+const browserConfig={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
+async function checkBrowserAI(){
+  if(!window.LanguageModel||prefs.lang==='hi-IN')return;
+  try{
+    if(await window.LanguageModel.availability(browserConfig)!=='available')return;
+    $('native').hidden=false;
+    if(!cloudAvailable&&!chat.messages.length&&mode==='demo'&&!active&&!input.value&&!playing&&!recognition&&!document.querySelector('dialog[open]')&&!read('preferDemo',false))reset('native')
+  }catch{}
+}
+async function browserAnswer(list,signal){
+  const prompts=localMessages(list,'plusAI',prefs),request=prompts.pop();
+  let session;
+  try{
+    session=await window.LanguageModel.create({...browserConfig,signal,initialPrompts:[
+      {role:'system',content:'You are Soniq, a helpful voice assistant. Answer naturally in concise English unless asked for more detail. Ask one question when the request is ambiguous. Never invent facts.'},...prompts]});
+    let result='';
+    for await(const chunk of session.promptStreaming(request.content,{signal})){
+      if(signal.aborted)return '';
+      result+=chunk;appendChunk(chunk)
+    }
+    if(!result.trim())throw Error();
+    return result.trim()
+  }catch{throw Error('Browser AI is unavailable. Choose Quick AI or Larger AI in the mode menu.')}
+  finally{session?.destroy()}
+}
+
+let editing=null;
+function editQuestion(){
+  const q=chat.messages.at(-2);if(editing||q?.role!=='user'||active)return;
+  silence();editing={draft:input.value,question:q};
+  $('editBar').hidden=false;input.value=q.content;resizeInput();input.focus();input.select()
+}
+function closeEdit(){
+  if(!editing)return;
+  input.value=editing.draft;editing=null;$('editBar').hidden=true;resizeInput()
+}
+$('cancelEdit').onclick=()=>{closeEdit();input.focus()};
+function prepareEdit(req,voiceInput,keepDraft){
+  if(!editing)return false;
+  const correct=editing.question===chat.messages.at(-2)&&!voiceInput&&!keepDraft;
+  if(correct)req.previous=chat.messages.splice(-2);
+  closeEdit();
+  return correct
+}
+function undoTurn(req){
+  const user=chat.messages.pop();
+  if(req.previous){
+    chat.messages.push(...req.previous);
+    editQuestion();input.value=user.content
+  }else if(!input.value)input.value=user.content;
+  resizeInput();render()
+}
+
+function render(){
+  thread.replaceChildren();app.classList.toggle('chat',chat.messages.length>0);
+  for(const m of chat.messages){
+    const box=make('div','message '+m.role);
+    if(m.role==='assistant'){
+      const by=make('div','byline','Soniq');
+      by.prepend(document.querySelector('.brand svg').cloneNode(true));
+      if(m.model&&names[m.model])by.append(make('span','engine',names[m.model]));
+      const actions=make('div','tools');
+      actions.append(tool('sound','Read aloud',()=>speak(m.content)),tool('copy','Copy reply',async()=>{
+        try{await navigator.clipboard.writeText(m.content);toast('Reply copied.')}catch{toast('Select the reply and copy it manually.')}
+      }));
+      if(m===chat.messages.at(-1))actions.append(tool('pencil','Edit last question',editQuestion));
+      box.append(by,formatReply(m.content),actions);
+      if(m.offer&&m===chat.messages.at(-1)){
+        const ask=make('button','moreAI','Ask AI');ask.onclick=()=>openDialog('modes');box.append(ask)
+      }
+    }else box.textContent=m.content;
+    thread.append(box);
+    if(m===chat.messages.at(-1)&&m.role==='assistant')suggest(m)
+  }
+  thread.scrollTop=thread.scrollHeight;
+}
+function saveChat(){
+  chat.id??=Date.now();chat.updated=Date.now();
+  chats=[structuredClone(chat),...chats.filter(c=>c.id!==chat.id)].slice(0,30);
+  store('chats',chats)
+}
+function historyList(){
+  const list=$('historyList');list.replaceChildren();
+  if(!chats.length)list.append(make('p','','No chats yet. Your last 30 conversations will appear here.'));
+  $('export').hidden=!chat.messages.length||!!active;
+  const query=$('historySearch').value.toLowerCase().trim();
+  const results=chats.filter(c=>!query||c.messages.some(m=>m.content.toLowerCase().includes(query)));
+  if(!results.length&&chats.length)list.append(make('p','','No matching chats.'));
+  for(const c of results){
+    const row=make('div','group'),open=make('button','open',c.messages[0].content.slice(0,70));
+    open.append(make('small','',names[c.mode]+' · '+new Date(c.updated).toLocaleString()));
+    open.onclick=()=>{
+      $('history').close();
+      if(['local','plusAI'].includes(c.mode)&&(!ready||picked!==c.mode)){reset('demo',c);openDialog('modes');$('loadInfo').textContent='Chat restored. Load '+names[c.mode]+' to continue with the same model.';return}
+      if(c.mode==='native'&&$('native').hidden){reset('demo',c);toast('Restored in Demo mode. Browser AI is unavailable.');return}
+      if(c.mode==='cloud'&&!cloudAvailable){toast('Open this chat on the configured Gemini server.');return}
+      reset(c.mode,c)
+    };
+    row.append(open,tool('trash','Delete chat',()=>{
+      if(!confirm('Delete this chat from this browser?'))return;
+      if(chat.id===c.id)reset(mode);
+      chats=chats.filter(x=>x.id!==c.id);store('chats',chats);historyList()
+    }));list.append(row)
+  }
+}
+function resizeInput(){
+  input.style.height='auto';input.style.height=Math.min(100,input.scrollHeight)+'px';
+  $('send').disabled=!input.value.trim()||!!active
+}
+function reset(next,existing){
+  stop();closeEdit();mode=next;chat=existing?structuredClone(existing):{messages:[],mode};chat.mode=mode;input.value='';resizeInput();
+  $('mode').querySelector('span').textContent=names[mode];
+  for(const k of Object.keys(names))$(k).setAttribute('aria-pressed',mode===k);
+  render();phase()
+}
+function openDialog(id){
+  silence();if(id==='history'){$('historySearch').value='';historyList()}
+  $(id).showModal()
+}
+function switchMode(next){
+  store('preferDemo',next==='demo');
+  if(active)stop();
+  unlockAudio();
+  const draft=input.value;
+  const retry=next!=='demo'&&chat.messages.at(-1)?.offer;
+  const copy=structuredClone(chat);copy.mode=next;
+  let question;if(retry){copy.messages.pop();question=copy.messages.pop()?.content}
+  reset(next,copy);$('modes').close();
+  if(question)send(question);
+  input.value=draft;resizeInput()
+}
+function loadLocal(next){
+  if(active)stop();
+  unlockAudio();
+  if(ready&&picked===next){switchMode(next);return}
+  if(worker){
+    const cancel=picked===next&&!ready;
+    worker.terminate();worker=null;ready=false;busy=false;
+    $(picked).firstChild.nodeValue=names[picked];
+    if(['local','plusAI'].includes(mode)){const draft=input.value;reset('demo',chat);input.value=draft;resizeInput()}
+    if(cancel){updateLoading(null,'Download cancelled.');return}
+  }
+  picked=next;
+  const fail=()=>{
+    worker?.terminate();worker=null;ready=false;busy=false;
+    $(picked).firstChild.nodeValue=names[picked];
+    updateLoading(null,'Couldn’t load AI. Check available memory and your connection, then try Quick AI.');
+    if(pending){pending.reject(Error('The AI worker stopped. Reload On-device AI from the menu.'));pending=null}
+    if(['local','plusAI'].includes(mode)){reset('demo',chat);toast('AI stopped. Switched to demo mode.')}
+  };
+  try{
+    const url=URL.createObjectURL(new Blob([$('localWorker').textContent],{type:'text/javascript'}));
+    worker=new Worker(url,{type:'module'});URL.revokeObjectURL(url);
+    $(picked).firstChild.nodeValue='Cancel download';updateLoading(0,'Loading model files…');
+    worker.onerror=fail;
+    worker.onmessage=({data})=>{
+      if(data.progress!=null){
+        const mb=picked==='local'?512:1579;
+        const n=Math.min(100,Math.floor(data.progress/mb*100));
+        updateLoading(n,n===100?'Starting '+names[picked]+'…':names[picked]+' · '+data.progress+' of '+mb+' MB');
+        return
+      }
+      if(data.ready){
+        ready=true;$(picked).firstChild.nodeValue=names[picked];updateLoading(null,names[picked]+' is ready.');
+        if($('modes').open)switchMode(picked);else toast(names[picked]+' is ready. Choose it in the mode menu.');
+        return
+      }
+      if(!ready){fail();return}
+      if(data.chunk!==undefined){
+        if(pending&&pending.id===data.id){
+          appendChunk(data.chunk)
+        }
+        return
+      }
+      busy=false;
+      if(!pending||data.id!==pending.id)return;
+      if(data.error)pending.reject(Error('AI could not answer. Try a shorter question.'));
+      else pending.resolve(data.answer);
+      pending=null
+    };
+    worker.postMessage({type:'init',big:picked==='plusAI'})
+  }catch{fail()}
+}
+function localMessages(list,mode,prefs){
+  const messages=list.slice(mode==='plusAI'?-15:-9).map((m,i,a)=>({
+    role:m.role,content:m.content.slice(i===a.length-1?-3000:mode==='plusAI'?-1200:-600)
+  }));
+  // Leave the model's own chat template intact. Keep the default request verbatim.
+  const request=messages.at(-1);
+  const focused=focusedRequest(list.slice(0,-1),request.content);
+  if(focused!==request.content){
+    request.content=focused;messages.splice(0,messages.length-1);
+    if(mode==='local'&&prefs.style!=='teach'&&prefs.style!=='short'&&prefs.lang!=='hi-IN'&&/^(?:what|where|when) (?:does|is|can|did) the .{1,60}\?$/i.test(focused))request.content+=' Answer in one short sentence.'
+  }
+  if(prefs.style==='short')request.content+='\nAnswer in one short sentence.';
+  if(prefs.style==='teach'&&!/Return only the revised item|just (?:the|their) names|nothing else|no explanation/i.test(request.content))request.content+='\nExplain step by step with a simple example.';
+  if(prefs.lang==='hi-IN')request.content+='\nReply in Hindi.';
+  return messages
+}
+async function answer(signal){
+  const list=chat.messages,last=list.at(-1).content;
+  if(mode==='demo')return demoAnswer(last,list.slice(0,-1),prefs.lang,prefs.style);
+  const direct=quickAnswer(last,list.slice(0,-1),prefs.lang,prefs.style,false);
+  if(direct)return direct;
+  if(mode==='native')return browserAnswer(list,signal);
+  if(mode==='local'||mode==='plusAI'){
+    if(/^(?:introduce yourself|who are you|what is your name|what’s your name)[.?!]*$/i.test(last.trim()))return prefs.lang==='hi-IN'?'मैं सोनिक हूँ। आप मुझसे पढ़ाई, कोडिंग या किसी और विषय पर बात कर सकते हैं।':'Hey, I’m Soniq. We can work through a problem, brainstorm an idea, or just chat. What’s on your mind?';
+    if(!ready)throw Error('Choose an AI model to continue.');
+    if(busy){
+      phase('thinking','Finishing the previous request…');
+      while(busy&&!signal.aborted)await new Promise(resolve=>setTimeout(resolve,120));
+      if(signal.aborted)return '';
+      if(!ready)throw Error('Choose an AI model to continue.');
+      phase('thinking')
+    }
+    const messages=localMessages(list,mode,prefs);
+    return new Promise((resolve,reject)=>{
+      busy=true;pending={resolve,reject,id:++serial};worker.postMessage({id:serial,messages,limit:prefs.style==='short'?96:prefs.style==='teach'?320:192})
+    })
+  }
+  const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal,body:JSON.stringify({messages:list.slice(-17).map(({role,content},i,a)=>({role,content:i===a.length-1?focusedRequest(list.slice(0,-1),content).slice(0,3000):content})),language:prefs.lang,style:prefs.style})});
+  const result=await res.json();
+  if(!res.ok||!result.answer)throw Error(result.error||'No answer. Try another question.');
+  return result.answer
+}
+async function send(text,voiceInput=false,keepDraft=false){
+  text=text.trim();if(!text||active)return;
+  if(prefs.voice)unlockAudio();
+  silence();const req=new AbortController();active=req;
+  const corrected=prepareEdit(req,voiceInput,keepDraft);
+  if(!corrected&&!voiceInput&&!keepDraft){input.value='';resizeInput()}
+  chat.messages.push({role:'user',content:text});render();phase('thinking');
+  try{
+    const result=await answer(req.signal);if(active!==req)return;
+    active=null;chat.messages.push({role:'assistant',content:result,model:mode,offer:mode==='demo'&&/^(I need an AI model|डेमो में कुछ)/.test(result)});saveChat();render();phase();
+    if(prefs.voice&&!document.hidden&&!document.querySelector('dialog[open]'))speak(result,voiceInput);else releaseSpeech()
+  }catch(err){
+    if(active!==req)return;
+    active=null;silence();undoTurn(req);
+    const error=make('div','message error',err.message||'Unable to answer.');
+    const retry=make('button','retry','Retry');retry.onclick=()=>send(text,false,input.value!==text&&!editing);
+    app.classList.add('chat');error.append(retry);thread.append(error);thread.scrollTop=thread.scrollHeight
+  }
+}
+$('form').onsubmit=e=>{e.preventDefault();send(input.value)};
+input.oninput=resizeInput;
+input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send(input.value)}};
+$('mic').onclick=()=>app.dataset.phase==='idle'?listen():stop();
+$('speaker').onclick=()=>toggleVoice(!prefs.voice);
+$('voice').onchange=e=>toggleVoice(e.target.checked);
+$('language').onchange=e=>{
+  prefs.lang=e.target.value;updatePrefs();store('prefs',prefs);
+  if(prefs.lang==='hi-IN'){
+    $('native').hidden=true;
+    if(mode==='native'){const draft=input.value;reset('demo',chat);input.value=draft;resizeInput()}
+  }else checkBrowserAI()
+};
+$('voiceSelect').onclick=$('voiceBtn').onclick=studio;
+$('kokoroTab').onclick=()=>setCategory('kokoro');
+$('deviceTab').onclick=()=>setCategory('device');
+$('geminiTab').hidden=!cloudAvailable;
+$('geminiTab').onclick=()=>setCategory('gemini');
+$('studio').onclose=()=>silence();
+$('tempo').oninput=e=>{silence();prefs.speed=e.target.value;currentLabel();store('prefs',prefs)};
+$('style').onchange=e=>{prefs.style=e.target.value;store('prefs',prefs)};
+$('talkNow').onclick=()=>{silence();listen()};
+synth?.addEventListener?.('voiceschanged',()=>{currentLabel();if($('studio').open&&category==='device'&&!playing)voicePanel()});
+$('new').onclick=()=>{reset(mode);toast('New chat ready.')};
+$('past').onclick=()=>openDialog('history');
+$('prefs').onclick=()=>openDialog('settings');
+$('languages').onclick=()=>{openDialog('settings');$('language').focus()};
+$('mode').onclick=()=>openDialog('modes');
+$('demo').onclick=()=>switchMode('demo');
+$('local').onclick=()=>loadLocal('local');$('plusAI').onclick=()=>loadLocal('plusAI');
+if(cloudAvailable){
+  $('cloud').disabled=false;$('cloudDesc').textContent='Send your question and up to eight recent exchanges to Google Gemini through this server.';
+  $('cloud').onclick=()=>switchMode('cloud')
+}
+document.querySelectorAll('.chip').forEach(btn=>btn.onclick=()=>send(btn.dataset.q,false,true));
+document.querySelectorAll('.close').forEach(btn=>btn.onclick=()=>btn.closest('dialog').close());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))editing?closeEdit():stop()});
+appearance();updatePrefs();reset(mode);checkBrowserAI();
+</script>
+</body>
+</html>
